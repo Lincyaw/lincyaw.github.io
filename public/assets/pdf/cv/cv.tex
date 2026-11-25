@@ -1,12 +1,25 @@
 \documentclass{academcv}
 
 % ---- BibLaTeX configuration ----
-\usepackage[backend=biber,style=ieee,maxbibnames=10,minbibnames=3,sorting=none]{biblatex}
+\usepackage[backend=biber,style=ieee,maxbibnames=10,minbibnames=3,sorting=ydnt]{biblatex}
 \addbibresource{publications.bib}
+
+% Bold my name in publications - allow \textbf in .bib file
+\DeclareRobustCommand{\myname}[1]{\textbf{#1}}
+
+% Override academcv.cls name formatting to properly bold both given and family names
+\AtBeginDocument{
+    % Save the original myname command
+    \let\origmyname\myname
+
+    % Redefine myname to apply bold
+    \renewcommand*{\mkbibnamegiven}[1]{#1}
+    \renewcommand*{\mkbibnamefamily}[1]{#1}
+}
 
 % ---- Personal Information (CUSTOMIZE THESE) ----
 \Name{Aoyang Fang}
-\Affiliation{Ph.D. Student, School of Data Science, The Chinese University of Hong Kong, Shenzhen}
+\Affiliation{Ph.D. Candidate, School of Data Science, The Chinese University of Hong Kong, Shenzhen}
 \Email{aoyangfang@link.cuhk.edu.cn}
 \Homepage{https://profile.aoyangfang.top/}
 \Github{https://github.com/Lincyaw}
@@ -20,10 +33,10 @@
 \makecvheader
 
 % ====== Research Interests ======
-\cvsection{Research Interests}
-\textcolor{cvgray}{
-My research focuses on leveraging AI for Software Engineering, particularly LLM-based approaches, to advance root cause localization and enhance the stability, reliability, and resilience of large-scale software systems.
-}
+% \cvsection{Research Interests}
+% \textcolor{cvgray}{
+% My research focuses on leveraging AI for Software Engineering, particularly LLM-based approaches, to advance root cause localization and enhance the stability, reliability, and resilience of large-scale software systems.
+% }
 
 % ====== Education ======
 \cvsection{Education}
@@ -42,40 +55,29 @@ My research focuses on leveraging AI for Software Engineering, particularly LLM-
 
 % ====== Professional Experience ======
 \cvsection{Professional Experience}
-\cventry{2025.8 -- now}{Research Intern}{Bytedance ByteBrain}{}{Led the research on root cause analysis}
+\cventry{2026.6.1 -- 2026.8.1}{Visiting Ph.D. Student}{Aalto University}{Espoo, Finland}{Hosted by Prof. Haoye Tian}
+\cventry{2025.8 -- now}{Research Intern}{Bytedance ByteBrain}{}{Led research on root cause analysis and LLM trajectory analysis/monitoring}
 \cventry{2025.1 -- 2025.5}{Research Intern}{Microsoft Research Asia}{}{Led the research on automated incident triage}
-\cventry{2022.3 -- 2022.9}{Full-time Backend Developer}{Shopee Pte. Ltd}{}{Backend development and system implementation}
+\cventry{2022.3 -- 2022.9}{Full-time Backend Developer}{Shopee Pte. Ltd}{}{Backend middleware development and system design}
 
 % ====== Academic Service ======
-\cvsection{Academic Service}
-\textbf{Artifact Evaluation Committee:}
-\begin{itemize}
-  \item 2025: ICSE, USENIX Security
-  \item 2024: ISSRE, ATC, OSDI, ISSTA, ECOOP, TACAS
-\end{itemize}
-
-\textbf{Reviewer:}
-\begin{itemize}
-  \item TOSEM 2024
-\end{itemize}
-
-\textbf{Teaching Assistant:}
-\begin{itemize}
-  \item CSC4001 Software Engineering, Spring 2025
-  \item CSC1001 Introduction to Computer Science: Programming Methodology, Fall 2025
-  \item AIE1001 Introduction to AI Programming, Fall 2025
-\end{itemize}
+% \cvsection{Academic Service}
+% \begin{itemize}[itemsep=0.2em, topsep=0.35em]
+%   \item \textbf{Artifact Evaluation Committee:} ICSE'25, USENIX Security'25, ISSRE'24, ATC'24, OSDI'24, ISSTA'24, ECOOP'24, TACAS'24
+%   \item \textbf{Reviewer:} TOSEM (2024--2026)
+%   \item \textbf{Teaching Assistant:} CSC4001 Software Engineering (Spring 2025, 2026), CSC1001 Introduction to Computer Science (Fall 2025), AIE1001 Introduction to AI Programming (Fall 2025),  Introduction to Human-Computer Interaction (Fall 2026)
+% \end{itemize}
 
 % ====== Awards \& Honors ======
 \cvsection{Awards \& Honors}
 \begin{itemize}
-  \item School of Data Science Merit Scholarship, 2024
+  \item School of Data Science Merit Scholarship, 2024, 2025
   \item The 1st China Graduate Operating System Open Source Innovation Competition, Third Prize, 2024
   \item ECOOP'24 Distinguished Artifact Reviewer Award, 2024
   \item ASE'23 Distinguished Paper Award of Industry Challenge Track, 2023
-  \item National Student Computer System Ability Competition, Operating System Design Competition, Second Prize, 2021
-  \item Harbin Institute of Technology (Shenzhen) Undergraduate Academic Scholarship, 2021
-  \item Harbin Institute of Technology (Shenzhen) "Outstanding Student Leaders" Scholarship, 2021
+  % \item National Student Computer System Ability Competition, Operating System Design Competition, Second Prize, 2021
+  % \item Harbin Institute of Technology (Shenzhen) Undergraduate Academic Scholarship, 2021
+  % \item Harbin Institute of Technology (Shenzhen) "Outstanding Student Leaders" Scholarship, 2021
 \end{itemize}
 
 % ====== Technical Skills ======

@@ -77,7 +77,7 @@
             \ifdef{\@location}{\quad\faMapMarker\ \@location}{} \\
             \vspace{0.1em}
             \ifdef{\@homepage}{\faGlobe\ \href{\@homepage}{\@homepage}}{}
-            \ifdef{\@github}{\quad\faGithub\ \href{https://github.com/\@github}{\@github}}{}
+            \ifdef{\@github}{\quad\faGithub\ \href{\@github}{\@github}}{}
             \ifdef{\@linkedin}{\quad\faLinkedin\ \href{https://linkedin.com/in/\@linkedin}{\@linkedin}}{}
             \ifdef{\@orcid}{\quad\faOrcid\ \href{https://orcid.org/\@orcid}{\@orcid}}{}
         \end{tabular}
@@ -93,7 +93,7 @@
     {}
     [\vspace{-0.3em}\hrule\vspace{0.1em}]
 
-\titlespacing*{\section}{0pt}{0.7em}{0.2em}
+\titlespacing*{\section}{0pt}{0.3em}{0.15em}
 
 % Custom section command
 \newcommand{\cvsection}[1]{
@@ -108,7 +108,7 @@
         \multicolumn{3}{@{}p{\textwidth}@{}}{\textcolor{cvgray}{#5}}
         
     \end{tabularx}
-    \vspace{-0.2em}
+    % \vspace{-0.4em}
     
 }
 
@@ -137,32 +137,35 @@
     leftmargin=1.2em,
     itemsep=0.1em,
     parsep=0pt,
-    topsep=0.3em
+    topsep=0.4em
 }
 
 % ---- Bibliography Customization ----
 \AtBeginDocument{
     \@ifpackageloaded{biblatex}{
         % Custom bibliography formatting
+        % Hardcode last name for bold matching
+        \newcommand*{\@mylastname}{Fang}%
+
         \renewcommand*{\mkbibnamegiven}[1]{%
-            \ifboolexpr{ test {\ifdefstring{\namepartfamily}{\@name}} }
+            \ifboolexpr{ test {\ifdefstring{\namepartfamily}{\@mylastname}} }
                 {\mkbibbold{#1}}
                 {#1}%
         }
         \renewcommand*{\mkbibnamefamily}[1]{%
-            \ifboolexpr{ test {\ifdefstring{\namepartfamily}{\@name}} }
+            \ifboolexpr{ test {\ifdefstring{\namepartfamily}{\@mylastname}} }
                 {\mkbibbold{#1}}
                 {#1}%
         }
-        
+
         % Remove "In:" prefix
         \renewbibmacro{in:}{}
-        
+
         % Custom number formatting
         \DeclareFieldFormat{labelnumberwidth}{\textcolor{cvsection}{\textbf{[#1]}}}
-        
-        % Compact bibliography spacing
-        \setlength{\bibitemsep}{0.3em}
+
+        % Bibliography spacing
+        \setlength{\bibitemsep}{0.5em}
         \setlength{\bibnamesep}{0pt}
         \setlength{\bibinitsep}{0pt}
     }{}
@@ -182,7 +185,7 @@
 \newcommand{\cvsubsection}[1]{
     \vspace{0.5em}
     {\large\textbf{\textcolor{cvsection}{#1}}}
-    \vspace{0.3em}
+    \vspace{0.4em}
 }
 
 % Add missing multicol package
