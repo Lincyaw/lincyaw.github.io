@@ -175,3 +175,6 @@ body.image-open { overflow: hidden; }
 }
 @media (pointer: coarse) { .language-switch button { min-height: 40px; } .chart-row { min-height: 60px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.metric-list dt { font-weight: 600; }
+.metric-list em { font-style: normal; font-weight: 600; color: var(--ink); }
+.metric-note { font-size: .875rem; }
