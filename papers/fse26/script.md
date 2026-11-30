@@ -61,7 +61,7 @@ Narration as one story:
 
 ## The music cut (current film)
 
-For now the film has no voice. Each step is held for a fixed time, and one track plays across the whole film: “Investigations” by Kevin MacLeod (incompetech.com, CC BY 4.0), cut to 60.5 s in `audio/score.ogg`, with one media clip per step. The narration above stays in `lecture.json` for a later voiced cut. Without a voice, each scene state shows one line at the top left that carries the story:
+For now the film has no voice. Each step is held for a fixed time, and one track plays across the whole film: “Investigations” by Kevin MacLeod (incompetech.com, CC BY 4.0), cut to 60.5 s in `audio/score.ogg`, with one media clip per step. The narration above stays in `index.pmd` for a later voiced cut. Without a voice, each scene state shows one line at the top left that carries the story:
 
 | Starts | Section | State | Hold | Line on screen |
 |---|---|---|---|---|

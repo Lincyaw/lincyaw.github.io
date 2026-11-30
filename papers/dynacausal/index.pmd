@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-dynacausal",
+  "placement": {
+    "parent": null,
+    "rank": "a5"
+  },
   "metadata": {
     "title": "DynaCausal: Dynamic Causality-Aware Root Cause Analysis for Distributed Microservices",
     "lang": "en",

@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-survey",
+  "placement": {
+    "parent": null,
+    "rank": "a6"
+  },
   "metadata": {
     "title": "A Goal-Driven Survey on Root Cause Analysis",
     "lang": "en",

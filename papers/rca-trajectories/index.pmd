@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-rca-trajectories",
+  "placement": {
+    "parent": null,
+    "rank": "a1"
+  },
   "metadata": {
     "title": "Beyond Fault Localization: A Trajectory-Level Study of LLM Agents for Microservice Root Cause Analysis",
     "lang": "en",

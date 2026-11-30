@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-graphweave",
+  "placement": {
+    "parent": null,
+    "rank": "a8"
+  },
   "metadata": {
     "title": "Uncovering Systematic Blind Spots in Graph Database Testing through Integration and Process-Level Analysis",
     "lang": "en",

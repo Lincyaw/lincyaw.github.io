@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-fse26",
+  "placement": {
+    "parent": null,
+    "rank": "a4"
+  },
   "metadata": {
     "title": "Rethinking the Evaluation of Microservice RCA with a Fault Propagation-Aware Benchmark",
     "lang": "en",

@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-specguardbench",
+  "placement": {
+    "parent": null,
+    "rank": "a0"
+  },
   "metadata": {
     "title": "SpecGuardBench: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications?",
     "lang": "en",

@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-rpcover",
+  "placement": {
+    "parent": null,
+    "rank": "aA"
+  },
   "metadata": {
     "title": "RPCover: Recovering gRPC Dependency in Multilingual Projects",
     "lang": "en",

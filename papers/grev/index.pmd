@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-grev",
+  "placement": {
+    "parent": null,
+    "rank": "a9"
+  },
   "metadata": {
     "title": "Testing Graph Database Systems via Equivalent Query Rewriting",
     "lang": "en",

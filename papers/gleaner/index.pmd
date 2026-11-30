@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-gleaner",
+  "placement": {
+    "parent": null,
+    "rank": "a3"
+  },
   "metadata": {
     "title": "Gleaner: A Semantically-Rich and Efficient Online Sampler for Microservice Diagnostics",
     "lang": "en",

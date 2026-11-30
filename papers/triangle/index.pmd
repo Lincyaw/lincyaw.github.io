@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-triangle",
+  "placement": {
+    "parent": null,
+    "rank": "a7"
+  },
   "metadata": {
     "title": "Triangle: Empowering Incident Triage with Multi-Agent",
     "lang": "en",

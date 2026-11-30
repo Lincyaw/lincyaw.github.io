@@ -1,6 +1,6 @@
-# Paper documents: the page and the one-minute film in one lecture.json
+# Paper documents: the page and the one-minute film in one index.pmd
 
-Each paper is one Presmium document, `papers/<id>/lecture.json`. Its web form is the paper's page on the site; its
+Each paper is one Presmium document, `papers/<id>/index.pmd`. Its web form is the paper's page on the site; its
 `slides` and `lecture` forms are the narrated one-minute film, which the home page's paper overlay plays in an iframe
 (`papers/<id>/slides/?view=present&track=script&section=<section>&step=0&autoplay`). The workspace build makes all
 three forms.
@@ -10,7 +10,7 @@ three forms.
 - `papers/<id>/highlights.md`: the facts (paper-highlights skill). Every claim on the page and in the film comes from it.
 - `papers/<id>/script.md`: the film's story: thesis, ABT, chosen storyline, beats with times, narration (140–160 words).
 - `papers/<id>/figures/`: real figures from the paper.
-- `papers/fse26/lecture.json` (current version): the page structure to follow; it has no film yet.
+- `papers/fse26/index.pmd` (current version): the page structure to follow; it has no film yet.
 
 ## How to write it
 

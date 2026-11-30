@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "paper-openrca2",
+  "placement": {
+    "parent": null,
+    "rank": "a2"
+  },
   "metadata": {
     "title": "OpenRCA 2.0: From Outcome Labels to Causal Process Supervision",
     "lang": "en",
