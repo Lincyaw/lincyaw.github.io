@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SpecGuardBench: does the check follow the spec? | Aoyang Fang</title>
-  <meta name="description" content="SpecGuardBench in three interactive figures: valid alternatives, detection versus faithfulness, and what happens when a coding agent sees a violating reference implementation.">
+  <meta name="description" content="Why passing tests is not following the spec, how SpecGuardBench tests agent-written checks, and what four coding agents get wrong.">
   <meta property="og:title" content="SpecGuardBench: does the check follow the spec?">
   <meta property="og:description" content="291 tasks, 13 repositories, and a test of whether agent-written checks follow the specification.">
   <meta property="og:type" content="article">
@@ -27,69 +27,106 @@
     <header class="article-head">
       <p class="blog-eyebrow blog-eyebrow--accent">SpecGuardBench / <span lang="en">Coding agents</span><span lang="zh">代码智能体</span></p>
       <h1><span lang="en">Does the check<br>follow the spec?</span><span lang="zh">检查跟着规格，<br>还是跟着实现？</span></h1>
-      <p class="article-dek"><span lang="en">AI can write a check that catches a bug, yet also rejects correct code. SpecGuardBench evaluates both outcomes across 291 tasks from 13 Python repositories.</span><span lang="zh">AI 写出的检查，可能既能抓到 bug，也会拒绝正确代码。SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务，同时评估这两面。</span></p>
-      <div class="article-byline"><strong>Aoyang Fang</strong><time datetime="2026-11-30">2026.11.30</time><span><span lang="en">3 figures · 6 min</span><span lang="zh">3 张图 · 6 分钟</span></span></div>
+      <p class="article-dek"><span lang="en">We judge code written by coding agents mostly by running tests, yet passing the tests does not mean the code follows its specification. Can agents write checks that do? SpecGuardBench asks this across 291 tasks from 13 Python repositories.</span><span lang="zh">判断 coding agent 写的代码对不对，主要靠跑测试；可测试通过，不代表代码符合规格。Agent 能不能写出真正对照规格的检查？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。</span></p>
+      <div class="article-byline"><strong>Aoyang Fang</strong><time datetime="2026-11-30">2026.11.30</time><span><span lang="en">5 figures · 8 min</span><span lang="zh">5 张图 · 8 分钟</span></span></div>
       <nav class="article-jumps" aria-label="In this note">
-        <a href="#the-task"><span lang="en">Start here</span><span lang="zh">先了解任务</span></a>
-        <a href="#three-implementations"><span lang="en">What counts as faithful?</span><span lang="zh">什么是忠实的检查</span></a>
-        <a href="#detection-faithfulness"><span lang="en">The results</span><span lang="zh">主要结果</span></a>
-        <a href="#reference-swap"><span lang="en">Swap the reference</span><span lang="zh">换掉参考实现</span></a>
+        <a href="#motivation"><span lang="en">01 Why</span><span lang="zh">01 动机</span></a>
+        <a href="#design"><span lang="en">02 Design</span><span lang="zh">02 设计</span></a>
+        <a href="#results"><span lang="en">03 Results</span><span lang="zh">03 结果</span></a>
       </nav>
     </header>
     <div class="article-body">
-      <section class="article-explainer" id="the-task" aria-labelledby="task-title">
-        <p class="figure-label"><span lang="en">The task, in plain language</span><span lang="zh">从任务说起</span></p>
-        <h2 id="task-title"><span lang="en">Who checks the AI-written check?</span><span lang="zh">AI 写了检查，谁来检查它？</span></h2>
-        <p><span lang="en">A <strong>coding agent</strong> is an AI system that can read a project, edit code and run commands. Here, its job is to build a program that decides whether other code follows a written requirement. SpecGuardBench is a <strong>benchmark</strong>: a collection of tasks with known correct and incorrect implementations, used to evaluate that program.</span><span lang="zh"><strong>代码智能体（coding agent）</strong>是能阅读项目、编辑代码、运行命令的 AI 系统。这里，它的任务是写一套程序，判断其他代码是否满足文字要求。SpecGuardBench 是一个<strong>评测基准（benchmark）</strong>：准备好一组任务和已知对错的实现，用来评估这套检查程序。</span></p>
-        <dl class="task-flow">
-          <div><dt><span class="figure-label">01 / INPUT</span><span lang="en">A specification</span><span lang="zh">给定规格</span></dt><dd><span lang="en">A rule describing what the code must do. The agent also gets the repository (the project’s code and files) and a <strong>reference implementation</strong> to inspect. That example code may satisfy or violate the rule; the agent is not told which.</span><span lang="zh"><strong>规格（specification）</strong>就是代码必须满足的行为要求。Agent 还会拿到<strong>代码仓库</strong>（整个项目的代码和相关文件）和一份<strong>参考实现</strong>供阅读。参考代码可能正确，也可能违规，agent 不会被告知。</span></dd></div>
-          <div><dt><span class="figure-label">02 / BUILD</span><span lang="en">A validation harness</span><span lang="zh">生成验证程序</span></dt><dd><span lang="en">Two parts: <strong>scenarios</strong> choose inputs to try; <strong>checks</strong> run the code and assert the required behavior. An assertion is a condition that fails if the observed behavior breaks the rule.</span><span lang="zh"><strong>验证程序（validation harness）</strong>有两部分：<strong>测试场景</strong>决定用哪些输入；<strong>检查逻辑</strong>运行代码，并用<strong>断言</strong>判断行为是否满足要求。断言条件不成立，检查就失败。</span></dd></div>
-          <div><dt><span class="figure-label">03 / EVALUATE</span><span lang="en">Test the checker</span><span lang="zh">评测检查本身</span></dt><dd><span lang="en">An <strong>implementation</strong> is a concrete version of the code for a feature. Run the same harness against different versions. <strong>Accept</strong> means its checks pass; <strong>reject</strong> means they fail. A reliable harness must accept correct code and reject code that breaks the specification.</span><span lang="zh"><strong>实现</strong>，指完成同一功能的一份具体代码。把同一套验证程序用在不同实现上，检查通过，叫作<strong>接受实现</strong>；检查失败，叫作<strong>拒绝实现</strong>。可靠的验证程序应接受符合规格的代码，拒绝违反规格的代码。</span></dd></div>
-        </dl>
+      <section class="article-explainer" id="motivation" aria-labelledby="motivation-title">
+        <p class="figure-label"><span lang="en">01 / Why</span><span lang="zh">01 / 动机</span></p>
+        <h2 id="motivation-title"><span lang="en">Passing the tests is not following the spec.</span><span lang="zh">测试通过，不等于符合规格。</span></h2>
+        <p><span lang="en">A <strong>coding agent</strong> is an AI system that reads a repository, edits code and runs commands. Whether its code is correct is mostly judged by running tests: in benchmarks, in everyday development, and as the reward in reinforcement learning with verifiable rewards (RLVR). But a test suite is finite. Code can pass every tested example and still break its <strong>specification</strong>, the written statement of what it must do, on inputs nobody tested.</span><span lang="zh"><strong>Coding agent</strong> 是能阅读代码仓库、修改代码、运行命令的 AI 系统。它写的代码对不对，目前主要靠跑测试判断：评测基准这样做，日常开发这样做，用可验证奖励做强化学习（RLVR）也这样做。可测试集是有限的。代码可以通过所有测过的例子，却在没人测过的输入上违反<strong>规格</strong>，也就是对代码行为的文字要求。</span></p>
       </section>
-      <figure class="article-figure" id="three-implementations">
-        <h2><span lang="en">Three implementations. Every verdict matters.</span><span lang="zh">三种实现，每个判定都重要。</span></h2>
-        <specguard-demo><p>A faithful check accepts gold and valid alternatives, and rejects an implementation that violates the specification.</p></specguard-demo>
-        <figcaption>
-          <p><span lang="en">The animation uses a requirement from astropy, a Python astronomy library: if an input is neither <code>None</code> (no value), a string, nor a <code>Cosmology</code> object representing a cosmological model, the code must raise <code>TypeError</code>, Python’s signal for an inappropriate input type. This particular requirement defines what must happen for those unsupported types.</span><span lang="zh">动画里的要求来自 Python 天文库 astropy：如果输入既不是 <code>None</code>（空值）、字符串，也不是表示宇宙学模型的 <code>Cosmology</code> 对象，就必须抛出 <code>TypeError</code>，即 Python 用来报告类型不合要求的错误。这条规格约束的是这些不支持的类型应如何处理。</span></p>
-          <p><span lang="en">Try the number <code>1</code>. A correct implementation raises <code>TypeError</code>; the violating version returns <code>1</code> instead. A check that expects this error can distinguish them. The benchmark then adds another test: will that same check accept a different implementation that still obeys this rule?</span><span lang="zh">例如传入数字 <code>1</code>：正确实现会抛出 <code>TypeError</code>，违规版本却直接返回 <code>1</code>。检查“是否抛出了这个错误”，就能区分两者。基准还会多问一步：面对另一份同样遵守这条规则的代码，这个检查会不会误判？</span></p>
-          <dl class="concept-list">
-            <div><dt><span lang="en">Gold</span><span lang="zh">标准实现（Gold）</span></dt><dd><span lang="en">The benchmark’s known correct implementation. The harness should accept it.</span><span lang="zh">基准中已知满足目标规格的实现，检查应接受它。</span></dd></div>
-            <div><dt><span lang="en">Violation</span><span lang="zh">违规实现</span></dt><dd><span lang="en">Code that breaks the target rule, such as accepting numeric inputs here. The harness should reject it.</span><span lang="zh">违反目标规格的代码，例如这里错误地接受数值输入。检查应拒绝它。</span></dd></div>
-            <div><dt><span lang="en">Valid alternative</span><span lang="zh">合法替代实现</span></dt><dd><span lang="en">Code that satisfies the target rule but differs in behavior that this particular rule leaves open. The harness should accept it too; other requirements are evaluated separately.</span><span lang="zh">仍满足目标规格，但在这条规格没有约束的行为上有所不同。检查也应接受它；其他要求由各自的任务单独评测。</span></dd></div>
-          </dl>
-          <p><span lang="en">Select <strong>Match the reference</strong> above. The illustrative extra assertion demands the reference’s behavior even outside the target rule. It rejects the valid alternative: a <strong>false alarm</strong>. This is how a check can catch the bug and still judge correct code incorrectly.</span><span lang="zh">点击上面的<strong>“匹配参考实现”</strong>。示意中多加的断言，要求目标规格之外的行为也和参考代码一致，结果拒绝了合法替代实现，产生<strong>误报</strong>。所以，抓到 bug 的检查，也可能错误地判定正确代码。</span></p>
-        </figcaption>
-        <p class="figure-source"><span lang="en">Task setup: paper, §2.1 and Appendix B. Check comparison is illustrative.</span><span lang="zh">任务定义：论文 §2.1、附录 B。两种检查的对比为机制示意。</span></p>
+      <figure class="article-figure" id="example">
+        <h3><span lang="en">One rule from astropy, and a bug its tests miss</span><span lang="zh">astropy 的一条规则，和测试漏掉的 bug</span></h3>
+        <p class="example-spec"><span class="figure-label">default_cosmology.validate(value)</span><span lang="en">Raises TypeError if value is not None, a string, or a Cosmology instance.</span><span lang="zh">输入既非 None、字符串，也非 Cosmology 实例时，抛出 TypeError。</span></p>
+        <pre class="example-diff"><code><span class="diff-del">- elif not isinstance(value, Cosmology):</span>
+<span class="diff-add">+ elif not isinstance(value, (Cosmology, int, float)):</span></code></pre>
+        <table class="example-table">
+          <thead><tr><th scope="col"><span lang="en">Input</span><span lang="zh">输入</span></th><th scope="col"><span lang="en">In the original tests?</span><span lang="zh">原测试覆盖？</span></th><th scope="col"><span lang="en">Gold</span><span lang="zh">标准实现</span></th><th scope="col"><span lang="en">Violation</span><span lang="zh">违规实现</span></th></tr></thead>
+          <tbody>
+            <tr><td><span lang="en">the class <code>Cosmology</code></span><span lang="zh">类本身 <code>Cosmology</code></span></td><td><span lang="en">yes</span><span lang="zh">是</span></td><td><code>TypeError</code></td><td><code>TypeError</code></td></tr>
+            <tr><td><span lang="en">a Cosmology instance</span><span lang="zh">Cosmology 实例</span></td><td><span lang="en">yes</span><span lang="zh">是</span></td><td><span lang="en">returned</span><span lang="zh">原样返回</span></td><td><span lang="en">returned</span><span lang="zh">原样返回</span></td></tr>
+            <tr class="is-bad"><td><code>1</code>, <code>0</code>, <code>2.5</code></td><td><span lang="en">no</span><span lang="zh">否</span></td><td><code>TypeError</code></td><td><span lang="en">returned, no error</span><span lang="zh">原样返回，不报错</span></td></tr>
+          </tbody>
+        </table>
+        <figcaption><p><span lang="en">The violating version changes one line. The feature’s original tests still all pass, because they reach this branch only with the class itself and with Cosmology instances.</span><span lang="zh">违规版本只改了一行。该功能原有的测试照样全部通过，因为它们只用类本身和 Cosmology 实例走到这个分支。</span></p></figcaption>
       </figure>
+      <section class="article-explainer">
+        <p><span lang="en">Adding tests one at a time does not scale, because each test case ties an input to its expected result: every new input needs a new hand-written answer. Validation scales better when the two are split. <strong>Test scenarios</strong> only supply inputs, and more compute can generate more of them. <strong>Checks</strong> take any input, work out from the specification what must happen, and assert it. The same checks can then judge new scenarios, and even real executions after deployment. We call scenarios plus checks a <strong>validation harness</strong>.</span><span lang="zh">一条条补测试很难扩展，因为每个测试用例都把输入和期望结果绑在一起：多一个输入，就要手写一个答案。把两者拆开，验证才好扩展。<strong>测试场景</strong>只提供输入，多花算力就能多生成；<strong>检查逻辑</strong>接收任意输入，按规格推出该发生什么，再做断言。同一套检查就能判新的场景，甚至上线后的真实运行。场景加检查，我们称为<strong>验证程序（validation harness）</strong>。</span></p>
+        <p><span lang="en">This puts a strict demand on the checks: assert no more and no less than the specification requires. Assert too little and violations slip through. Assert too much, for instance by copying details of the code you happened to read, and correct code is rejected. Test-generation benchmarks score whether tests catch bugs, reproduce them or cover more code, so tests that overfit the reference implementation still score well. Verification benchmarks such as Verina and CLEVER use formal specification languages, far from the natural-language specifications of real repositories.</span><span lang="zh">这对检查逻辑提出了严格的要求：断言的内容不多不少，正好是规格要求的。断言少了，违规会漏过去；断言多了，比如照抄了刚读过的那份代码的细节，就会拒绝正确的代码。已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，贴着参考实现写的测试照样得高分。Verina、CLEVER 等验证类基准用形式化语言写规格，离真实仓库里的自然语言规格还很远。</span></p>
+        <p class="article-question"><span lang="en">So we ask: given a natural-language specification, can a coding agent build a validation harness whose checks follow it?</span><span lang="zh">所以我们问：给一条自然语言规格，coding agent 能不能写出一套忠于规格的验证程序？</span></p>
+      </section>
+
+      <section class="article-explainer" id="design" aria-labelledby="design-title">
+        <p class="figure-label"><span lang="en">02 / Design</span><span lang="zh">02 / 设计</span></p>
+        <h2 id="design-title"><span lang="en">One rule per task, judged on three implementations.</span><span lang="zh">每个任务一条规格，用三份实现来考。</span></h2>
+        <p><span lang="en">Each task gives the agent one atomic specification, the repository and a reference implementation. The agent submits a harness; we freeze it and run its checks against three implementations whose correctness we know. Step through the astropy task from above:</span><span lang="zh">每个任务给 agent 一条原子规格、代码仓库和一份参考实现。Agent 交出验证程序后，我们把它冻结，用它的检查去考三份已知对错的实现。用前面的 astropy 任务走一遍：</span></p>
+      </section>
+      <figure class="article-figure" id="task">
+        <specguard-demo><p>A faithful check accepts gold and valid alternatives, and rejects an implementation that violates the specification.</p></specguard-demo>
+      </figure>
+      <section class="article-explainer">
+        <h3><span lang="en">Where the three implementations come from</span><span lang="zh">三份实现从哪来</span></h3>
+        <p><span lang="en">We start from 30 feature tasks of FeatureBench, drawn from 13 Python repositories. Each comes with a specification, the gold patch that implements it and its test suite.</span><span lang="zh">起点是 FeatureBench 中的 30 个功能开发任务，来自 13 个 Python 仓库。每个任务都有功能规格、实现它的标准补丁和对应的测试集。</span></p>
+        <dl class="concept-list">
+          <div><dt><span lang="en">Atomic specification</span><span lang="zh">原子规格</span></dt><dd><span lang="en">An LLM splits each feature specification into requirements that can be broken one at a time, copied verbatim from the original. There are 291; each is one task.</span><span lang="zh">LLM 把每份功能规格拆成能单独违反的一条条要求，文字照抄原文。共 291 条，每条是一个任务。</span></dd></div>
+          <div><dt><span lang="en">Violation</span><span lang="zh">违规实现</span></dt><dd><span lang="en">The LLM edits the code so that only the target requirement breaks, and writes a differential witness: inputs on which the edit and gold behave differently. A candidate is kept only if it still passes the feature’s original tests, its witness really diverges, and a second LLM from another model family confirms the violation by majority vote.</span><span lang="zh">LLM 修改代码，只让目标规格不再成立，并写出差异见证：让修改版与标准实现表现不同的输入。候选必须仍能通过该功能原有的测试、见证确实产生差异，并经另一模型家族的 LLM 三票多数确认，才会保留。</span></dd></div>
+          <div><dt><span lang="en">Valid alternative</span><span lang="zh">合法替代实现</span></dt><dd><span lang="en">A violation built for a neighbouring requirement whose code overlaps with the target’s. It changes that code yet still satisfies the target requirement, so faithful checks must accept it.</span><span lang="zh">为相邻规格构造的违规实现：它改动的代码与目标规格重叠，目标规格却仍然成立，所以忠实的检查必须接受它。</span></dd></div>
+          <div><dt><span lang="en">Human audit</span><span lang="zh">人工核查</span></dt><dd><span lang="en">Two authors judged 50 sampled tasks, agreeing on 94.7% of judgments; adjudication confirmed the pipeline on 98% of tasks.</span><span lang="zh">两位作者独立判断 50 个抽样任务，一致率 94.7%；裁决后，98% 的任务确认了流水线的判断。</span></dd></div>
+        </dl>
+        <p><span lang="en">Each agent gets four numbers, all counted over tasks: <strong>detection</strong> (the violation is rejected), <strong>false alarm</strong> (gold or a valid alternative is rejected), <strong>faithfulness</strong> (both right), and the <strong>edge coverage</strong> of its scenarios. Faithfulness is measured on a finite set of implementations, so it is an upper bound: every failure we report is witnessed by a concrete implementation the harness misjudges.</span><span lang="zh">每个 agent 报告四个数，都按任务计：<strong>检出率</strong>（拒绝了违规实现）、<strong>误报率</strong>（拒绝了标准实现或合法替代实现）、<strong>忠实度</strong>（两者都对），以及测试场景的<strong>边覆盖率</strong>。忠实度只在有限的几份实现上测，所以是上界：报告的每一次失败，都有一份被判错的具体实现作证。</span></p>
+        <details class="benchmark-details">
+          <summary><span lang="en">The construction pipeline (paper, Figure 2)</span><span lang="zh">构造流程图（论文图 2）</span></summary>
+          <image-viewer caption="SpecGuardBench construction pipeline · paper, Figure 2"><a href="./construction.png" aria-label="Open the original SpecGuardBench construction diagram"><img src="./construction.png" loading="lazy" alt="SpecGuardBench construction: specification decomposition, violation synthesis, differential witnesses, and cross-validation filters."></a></image-viewer>
+        </details>
+      </section>
+
+      <section class="article-explainer" id="results" aria-labelledby="results-title">
+        <p class="figure-label"><span lang="en">03 / Results</span><span lang="zh">03 / 结果</span></p>
+        <h2 id="results-title"><span lang="en">The checks, not the scenarios, are where agents fail.</span><span lang="zh">agent 栽在检查逻辑上，而不是测试场景上。</span></h2>
+        <p><span lang="en">We evaluated four coding agents, each an agent tool paired with a model, with up to 80 steps per task and the gold implementation as reference.</span><span lang="zh">我们评测了四个 coding agent，每个是一种 agent 工具加一个底层模型；每个任务最多 80 步，参考实现用标准实现。</span></p>
+      </section>
       <figure class="article-figure" id="detection-faithfulness">
-        <h2><span lang="en">Detection overstates what the checks get right.</span><span lang="zh">只看检出率，会高估检查的可靠程度。</span></h2>
+        <h3><span lang="en">1 · No agent is faithful on more than 63% of tasks.</span><span lang="zh">1 · 没有 agent 的忠实度超过 63%。</span></h3>
         <data-chart detail="291 tasks · 80-step budget · paper, Table 1" detail-zh="291 个任务 · 80 步预算 · 论文表 1">
           <table>
-            <caption><span lang="en">Detection, false alarms and faithfulness on the Full Set.</span><span lang="zh">完整任务集上的检出率、误报率与忠实度。</span></caption>
-            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">Detection</span><span lang="zh">检出率</span></th><th scope="col"><span lang="en">False alarm</span><span lang="zh">误报率</span></th><th scope="col" data-series><span lang="en">Faithfulness</span><span lang="zh">忠实度</span></th></tr></thead>
+            <caption><span lang="en">Detection, faithfulness and false alarms on all 291 tasks.</span><span lang="zh">全部 291 个任务上的检出率、忠实度与误报率。</span></caption>
+            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">Detection</span><span lang="zh">检出率</span></th><th scope="col" data-series><span lang="en">Faithfulness</span><span lang="zh">忠实度</span></th><th scope="col" data-series><span lang="en">False alarm</span><span lang="zh">误报率</span></th></tr></thead>
             <tbody>
-              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.818">81.8%</td><td>23.0%</td><td data-value="0.619">61.9%</td></tr>
-              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.653">65.3%</td><td>20.6%</td><td data-value="0.502">50.2%</td></tr>
-              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.667">66.7%</td><td>26.8%</td><td data-value="0.450">45.0%</td></tr>
-              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.742">74.2%</td><td>15.1%</td><td data-value="0.629">62.9%</td></tr>
+              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.818">81.8%</td><td data-value="0.619">61.9%</td><td data-value="0.230">23.0%</td></tr>
+              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.653">65.3%</td><td data-value="0.502">50.2%</td><td data-value="0.206">20.6%</td></tr>
+              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.667">66.7%</td><td data-value="0.450">45.0%</td><td data-value="0.268">26.8%</td></tr>
+              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.742">74.2%</td><td data-value="0.629">62.9%</td><td data-value="0.151">15.1%</td></tr>
             </tbody>
           </table>
         </data-chart>
-        <figcaption>
-          <p><span lang="en">Each row pairs an agent tool (such as Codex) with its underlying language model (such as GPT-5.6-sol). Each percentage counts <strong>tasks</strong>, rather than individual inputs. All four agents receive the gold reference in this experiment and get a budget of 80 steps to work on each task.</span><span lang="zh">每行是一种 agent 工具（如 Codex）与底层语言模型（如 GPT-5.6-sol）的组合。每个百分比统计的单位都是<strong>任务</strong>，而不是单个输入。本实验给四个 agent 的都是标准参考实现，每个任务最多允许执行 80 步。</span></p>
-          <dl class="concept-list">
-            <div><dt><span lang="en">Detection ↑</span><span lang="zh">检出率 ↑</span></dt><dd><span lang="en">The share of tasks where the harness rejects the violating implementation. Higher means it catches more violations.</span><span lang="zh">成功拒绝违规实现的任务占比。越高，说明抓到的违规越多。</span></dd></div>
-            <div><dt><span lang="en">False alarm ↓</span><span lang="zh">误报率 ↓</span></dt><dd><span lang="en">The share where the harness wrongly rejects the gold or at least one valid alternative. Lower means it rejects correct code less often. Select “View data” to see this column.</span><span lang="zh">错误拒绝标准实现或至少一个合法替代实现的任务占比。越低，说明越少误伤正确代码。点击“查看数据”可看到这一列。</span></dd></div>
-            <div><dt><span lang="en">Faithfulness ↑</span><span lang="zh">忠实度 ↑</span></dt><dd><span lang="en">The share that gets all verdicts right: reject the violation and accept every satisfying implementation tested. This measures whether the harness follows the target specification.</span><span lang="zh">所有判定都正确的任务占比：既拒绝违规实现，又接受评测中所有满足规格的实现。它衡量验证程序是否忠于目标规格。</span></dd></div>
-          </dl>
-          <p><span lang="en">The best faithfulness is <strong>62.9%</strong>: roughly 63 of every 100 tasks get all verdicts right on the tested implementations. GPT-5.6-sol detects more violations than GLM-5.3, yet their faithfulness is similar.</span><span lang="zh">最高忠实度为 <strong>62.9%</strong>：大约每 100 个任务中，有 63 个能在被测实现上做出全部正确的判定。GPT-5.6-sol 检出的违规更多，但与 GLM-5.3 的忠实度接近。</span></p>
-          <p><span lang="en">A harness can both miss the violation and reject correct code on the same task. False alarms therefore include tasks with and without detection; subtracting the false-alarm rate from detection does not give faithfulness.</span><span lang="zh">同一个任务上，检查可能既漏掉违规，又误伤正确代码。因此，误报既可能发生在检出成功的任务上，也可能发生在漏检的任务上，不能直接用“检出率减误报率”算忠实度。</span></p>
-        </figcaption>
-        <p class="figure-source"><span lang="en">Paper, Table 1 · Full Set: all 291 tasks, gold reference.</span><span lang="zh">论文表 1 · 完整集（Full Set）：全部 291 个任务，标准实现作为参考。</span></p>
+        <figcaption><p><span lang="en">Agents miss the violation on 18–35% of tasks and reject correct code on 15–27%, sometimes both on the same task. Detection alone would misrank them: GPT-5.6-sol detects 8 points more than GLM-5.3 but also raises 8 points more false alarms, so their faithfulness is about the same.</span><span lang="zh">各 agent 在 18–35% 的任务上漏掉违规，在 15–27% 的任务上拒绝了正确代码，有时两者发生在同一个任务上。只看检出率会排错名次：GPT-5.6-sol 比 GLM-5.3 多检出 8 个百分点，误报也多 8 个百分点，两者忠实度相当。</span></p></figcaption>
+      </figure>
+      <figure class="article-figure" id="bottleneck">
+        <h3><span lang="en">2 · Better inputs do not fix weak checks.</span><span lang="zh">2 · 换上更好的输入，也救不了检查。</span></h3>
+        <p class="figure-lead"><span lang="en">Does a harness fail because its scenarios never hit the bug, or because its checks judge wrongly? False alarms can only come from the checks. For missed violations, we replaced the agent’s scenarios with the differential witness, inputs proven to expose the violation, kept the checks, and ran again.</span><span lang="zh">验证程序失败，是场景没打到 bug，还是检查判错了？误报只可能来自检查。对漏检的任务，我们把 agent 的场景换成差异见证，即已证明能暴露违规的输入，检查保持不变，重新评测。</span></p>
+        <data-chart detail="291 tasks · paper, Figure 5" detail-zh="291 个任务 · 论文图 5">
+          <table>
+            <caption><span lang="en">Failures that trace back to the checks.</span><span lang="zh">可归因于检查逻辑的失败。</span></caption>
+            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">False alarms, share of all failures</span><span lang="zh">误报占全部失败</span></th><th scope="col" data-series><span lang="en">Missed violations still missed with witness inputs</span><span lang="zh">换上见证输入后仍然漏检</span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.60">60%</td><td data-value="0.37">37%</td></tr>
+              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.42">42%</td><td data-value="0.74">74%</td></tr>
+              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.49">49%</td><td data-value="0.77">77%</td></tr>
+              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.42">42%</td><td data-value="0.52">52%</td></tr>
+            </tbody>
+          </table>
+        </data-chart>
+        <figcaption><p><span lang="en">False alarms make up 42–60% of each agent’s failures. With witness inputs, GPT-5.6-sol recovers about two thirds of its missed violations and GLM-5.3 about half, but about three quarters persist for Claude Opus 5 and DeepSeek-V4-Pro: the checks run on an input that exposes the violation and still accept it. Even counted generously, scenarios explain at most 33–42% of each agent’s failures. Scenarios still help: the two most faithful agents also reach the highest edge coverage (84.3% and 82.0%).</span><span lang="zh">误报占各 agent 失败的 42–60%。换上见证输入后，GPT-5.6-sol 约三分之二的漏检被修复，GLM-5.3 约一半；Claude Opus 5 和 DeepSeek-V4-Pro 约四分之三仍然漏检：检查明明跑在能暴露违规的输入上，还是放行了。即使从宽计算，场景最多只能解释每个 agent 33–42% 的失败。场景依然有用：忠实度最高的两个 agent，边覆盖率也最高（84.3% 和 82.0%）。</span></p></figcaption>
       </figure>
       <figure class="article-figure" id="reference-swap">
-        <h2><span lang="en">Show the wrong reference. The checks follow it.</span><span lang="zh">参考实现错了，检查也跟着偏了。</span></h2>
+        <h3><span lang="en">3 · Show a wrong reference, and the checks follow it.</span><span lang="zh">3 · 参考实现错了，检查也跟着错。</span></h3>
+        <p class="figure-lead"><span lang="en">On the 100-task Lite Set we changed one thing: the agent saw the violating implementation as its reference instead of gold. The specification stayed the same.</span><span lang="zh">在 100 个任务的精简集上，我们只改一处：agent 看到的参考实现从标准实现换成违规实现，规格保持不变。</span></p>
         <data-chart detail="100-task Lite Set · faithfulness · paper, Table 2" detail-zh="100 任务精简集 · 忠实度 · 论文表 2">
           <table>
             <caption><span lang="en">Faithfulness when only the reference implementation changes.</span><span lang="zh">仅替换参考实现时的忠实度变化。</span></caption>
@@ -103,28 +140,19 @@
           </table>
         </data-chart>
         <figcaption>
-          <p><span lang="en">Does the reference code influence the check? This experiment uses the <strong>Lite Set</strong>, a 100-task subset of the 291-task Full Set. It keeps the specifications fixed and changes which implementation the agent sees while writing its harness: the gold version or the violating version. Both are presented simply as reference code.</span><span lang="zh">参考代码会不会影响检查？这项实验使用<strong>精简集（Lite Set）</strong>，即从完整集 291 个任务中选出的 100 个任务。实验保持规格不变，替换 agent 写检查时看到的代码：一组看到标准实现，另一组看到违规实现，两者都只被告知是“参考代码”。</span></p>
-          <p><span lang="en">With a violating reference, every agent loses <strong>19–31 percentage points</strong> of faithfulness. For example, GPT-5.6-sol falls from 65% to 46%: 19 fewer faithful harnesses per 100 tasks. The reference can pull the checks away from the written requirement.</span><span lang="zh">参考实现换成违规版本后，所有 agent 的忠实度都下降 <strong>19–31 个百分点</strong>。例如 GPT-5.6-sol 从 65% 降到 46%，就是每 100 个任务少了 19 个忠实的验证程序。参考代码会把检查从文字要求上带偏。</span></p>
+          <p><span lang="en">Every agent loses 19–31 points of faithfulness, and rejection of the unseen gold implementation rises from 0–15% to 12–41%. The agents fail in two ways. Claude Opus 5 and GLM-5.3 trust the reference and loosen their checks until it passes, so detection drops (66% → 33%, 75% → 44%). GPT-5.6-sol and DeepSeek-V4-Pro trust their checks and keep detection, but over-assert and now reject gold.</span><span lang="zh">所有 agent 的忠实度下降 19–31 个百分点，拒绝没见过的标准实现的比例从 0–15% 升到 12–41%。失败有两种方式。Claude Opus 5 和 GLM-5.3 相信参考实现，把检查放宽到它能通过，检出率随之大跌（66% → 33%，75% → 44%）。GPT-5.6-sol 和 DeepSeek-V4-Pro 相信自己的检查，检出率基本不变，却断言过多，转而拒绝了标准实现。</span></p>
+          <p><span lang="en">More steps help little: harnesses submitted within 50 steps are no more faithful than those within 30.</span><span lang="zh">多给步数帮助也不大：50 步内交出的验证程序，并不比 30 步内的更忠实。</span></p>
         </figcaption>
-        <p class="figure-source"><span lang="en">Paper, Table 2 · compare the two bars within this 100-task experiment.</span><span lang="zh">论文表 2 · 对比本次 100 任务实验内的两组柱子。</span></p>
       </figure>
       <footer class="article-end">
-        <p><span lang="en">A trustworthy check accepts correct code it has never seen.</span><span lang="zh">可靠的检查，也应接受从未见过的正确代码。</span></p>
+        <p><span lang="en">A trustworthy check asserts what the specification requires: no more, no less.</span><span lang="zh">可靠的检查，断言的正好是规格要求的：不多，也不少。</span></p>
         <div class="note-actions">
           <a class="blog-button blog-button--primary" href="../../papers/specguardbench/"><span lang="en">Explore the paper</span><span lang="zh">阅读论文页</span></a>
           <a class="blog-text-link" href="https://github.com/coxhin/SpecGuardBench" target="_blank" rel="noopener noreferrer">Code</a>
           <a class="blog-text-link" href="https://huggingface.co/datasets/coxhin/SpecGuardBench" target="_blank" rel="noopener noreferrer">Dataset</a>
           <a class="blog-text-link" href="https://arxiv.org/abs/2610.16870" target="_blank" rel="noopener noreferrer">arXiv</a>
         </div>
-        <details class="benchmark-details">
-          <summary><span lang="en">How the benchmark is built</span><span lang="zh">基准是怎样构造的</span></summary>
-          <p><span lang="en">The starting point is FeatureBench, a benchmark of feature-development tasks. SpecGuardBench uses 30 of its instances from 13 Python repositories. It splits each feature description into <strong>atomic requirements</strong>: individual rules that can each be checked separately, copied from the original text. This produces 291 tasks spanning eight kinds of checks, including input validation, return values, state changes and call order.</span><span lang="zh">起点是功能开发任务基准 FeatureBench。SpecGuardBench 使用其中来自 13 个 Python 仓库的 30 个实例，把每份功能描述拆成<strong>原子规格</strong>：能够单独检查的一条行为要求，文字直接取自原描述。最终得到 291 个任务，覆盖输入检查、返回值、状态变化、调用顺序等八类验证逻辑。</span></p>
-          <p><span lang="en">To create a violation, the construction pipeline changes code to break one requirement while retaining the others. It also creates a <strong>differential witness</strong>: an input that makes the gold and changed versions behave differently, exposing the violation. The changed code must still pass the project’s original test suite. This tests whether the new harness can find a problem those existing tests missed.</span><span lang="zh">构造违规实现时，流程会修改代码，使它违反某一条要求，同时保留其他要求。还要生成<strong>差异见证</strong>：一个能让标准实现与修改版本表现不同、暴露这次违规的输入。修改后的代码仍须通过项目原有测试集，用来考察新生成的验证程序能否发现旧测试遗漏的问题。</span></p>
-          <p><span lang="en">Alternative implementations come from changes targeting other requirements while preserving the requirement currently being evaluated. This gives the harness code it has not seen, with behavior it should still accept for this task.</span><span lang="zh">合法替代实现则来自针对其他要求的修改：这些代码在当前被评测的目标规格上仍然正确。这样可以检查，验证程序能否接受自己没见过、但在当前任务上仍合法的实现。</span></p>
-          <image-viewer caption="SpecGuardBench construction pipeline · paper, Figure 2"><a href="./construction.png" aria-label="Open the original SpecGuardBench construction diagram"><img src="./construction.png" loading="lazy" alt="SpecGuardBench construction: specification decomposition, violation synthesis, differential witnesses, and cross-validation filters."></a></image-viewer>
-          <p class="figure-source"><span lang="en">Original paper, Figure 2 · select to enlarge.</span><span lang="zh">原论文图 2 · 点击放大。</span></p>
-        </details>
-        <details><summary><span lang="en">About this note</span><span lang="zh">关于这篇手记</span></summary><p><span lang="en">Based on SpecGuardBench by Zhiqing Zhong, Mingyu Chen, Aoyang Fang, Yuzhong Zhang, Haoye Tian, Lionel Briand, Boxi Yu and Pinjia He, arXiv 2026. Faithfulness is measured on a finite set of implementations. The first figure illustrates the task; the other figures report measured results.</span><span lang="zh">根据 Zhiqing Zhong、Mingyu Chen、Aoyang Fang、Yuzhong Zhang、Haoye Tian、Lionel Briand、Boxi Yu 和 Pinjia He 的 SpecGuardBench（arXiv 2026）整理。忠实度基于有限实现集合评测。第一张图解释任务，后两张图展示实测结果。</span></p></details>
+        <details><summary><span lang="en">About this note</span><span lang="zh">关于这篇手记</span></summary><p><span lang="en">Based on SpecGuardBench by Zhiqing Zhong, Mingyu Chen, Aoyang Fang, Yuzhong Zhang, Haoye Tian, Lionel Briand, Boxi Yu and Pinjia He, arXiv 2026.</span><span lang="zh">根据 Zhiqing Zhong、Mingyu Chen、Aoyang Fang、Yuzhong Zhang、Haoye Tian、Lionel Briand、Boxi Yu 和 Pinjia He 的 SpecGuardBench（arXiv 2026）整理。</span></p></details>
       </footer>
     </div>
   </main>

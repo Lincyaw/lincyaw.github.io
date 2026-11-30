@@ -81,6 +81,23 @@ a { text-underline-offset: .25em; }
 .article-figure figcaption { font-size: 1rem; line-height: 1.65; color: var(--muted); margin-top: 17px; }
 .article-figure figcaption strong { font-weight: 500; color: var(--ink); }
 .article-figure figcaption > p + p { margin-top: 14px; }
+.article-figure h3, .article-explainer h3 { font-size: 1.1875rem; line-height: 1.35; font-weight: 600; margin-bottom: 14px; }
+.article-explainer > p + p { margin-top: 14px; }
+.article-explainer details { margin-top: 18px; }
+.article-explainer summary { color: var(--muted); font-size: .875rem; cursor: pointer; }
+.article-explainer details image-viewer { margin-top: 14px; }
+.article-question { margin-top: 22px !important; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--tint); color: var(--ink) !important; font-size: 1.0625rem; font-weight: 500; }
+.figure-lead { color: var(--muted); line-height: 1.65; margin-bottom: 16px; }
+.example-spec { padding: 10px 14px; border-left: 3px solid var(--signal); background: var(--tint); font-size: .9375rem; line-height: 1.5; }
+.example-spec .figure-label { display: block; }
+.example-diff { margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--line); font: .8125rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff-del { color: var(--muted); }
+.diff-add { color: var(--error); font-weight: 600; }
+.example-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: .875rem; }
+.example-table th, .example-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.example-table th { color: var(--muted); font-weight: 500; font-size: .8125rem; }
+.example-table tr.is-bad td { background: var(--error-soft); }
+.example-table tr.is-bad td:last-child { color: var(--error); font-weight: 600; }
 .article-body code { font: .875em var(--mono); overflow-wrap: anywhere; }
 .figure-label { font: .75rem/1.6 var(--mono); letter-spacing: .05em; color: var(--muted); }
 .figure-source { font-size: .8125rem; color: var(--muted); margin-top: 10px; }
@@ -106,6 +123,7 @@ data-chart { position: relative; padding: 58px 20px 18px; border: 1px solid var(
 .chart-row__track { height: 12px; background: var(--tint); }
 .chart-row__bar { display: block; height: 100%; background: var(--accent); }
 .chart-row__line--0 .chart-row__bar { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); }
+.chart-legend__series--2::before, .chart-row__line--2 .chart-row__bar { background: var(--error); }
 .chart-row__value { font: .8125rem var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .chart-detail { min-height: 1.6em; margin-top: 16px; color: var(--muted); font: .8125rem/1.6 var(--mono); overflow-wrap: anywhere; }
 data-chart table { border-collapse: collapse; width: 100%; font-size: .9375rem; }

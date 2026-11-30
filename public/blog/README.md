@@ -22,7 +22,7 @@ The components use light DOM so the pixel theme can style them. `blog.js` regist
 
 | Element | Author-supplied content | Reader interaction |
 |---|---|---|
-| `<specguard-demo>` | Fallback description of the three-implementation validation task | Plays once on first visibility, pauses off screen, supports replay, stage selection and spec/reference check comparison; reduced motion shows the final state |
+| `<specguard-demo>` | Fallback description of the three-implementation validation task | Five reader-driven steps of one task (input, scenarios, checks, evaluation, over-assertion) via step tabs, Back/Next and ← → keys; each step highlights the labelled blocks it changes; a ? icon holds reading hints |
 | `<data-chart>` | A semantic table; mark percentage headers with `data-series` and their cells with `data-value="0.619"` | Compares percentage series, preserves one decimal place, and switches between chart and original table |
 | `<image-viewer>` | A link to the original containing an image; optional `caption` attribute | Opens a native modal; Escape closes and focus returns to the image link |
 | `<source-card>` | A real source URL, author, context and authored text/media | Opens the original source; native image/video interactions remain available |
