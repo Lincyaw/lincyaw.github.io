@@ -137,7 +137,7 @@ function talks(): string {
 
 function projects(): string {
   return `<section class="px-section" id="projects" aria-labelledby="projects-title">
-    <div class="px-section__head"><h2 id="projects-title">Projects</h2><p>Open-source tools from my research and daily work</p></div>
+    <div class="px-section__head"><h2 id="projects-title">Projects</h2></div>
     <ul class="px-projects">${PROJECTS.map(project => `<li><a class="px-project" href="https://github.com/Lincyaw/${project.name}"><span class="px-project__name">${esc(project.name)}<span class="px-project__lang">${esc(project.lang)}</span></span><span class="px-project__does">${esc(project.does)}</span><span class="px-project__why">${esc(project.why)}</span></a></li>`).join('')}</ul>
   </section>`
 }

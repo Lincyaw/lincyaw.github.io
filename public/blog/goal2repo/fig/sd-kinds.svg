@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11"><rect width="800" height="400" fill="#fff"/>
+<line x1="120.0" x2="120.0" y1="28" y2="344" stroke="#e6e6ea"/><text x="120.0" y="358" text-anchor="middle" fill="#666666">0</text>
+<line x1="161.3" x2="161.3" y1="28" y2="344" stroke="#e6e6ea"/><text x="161.3" y="358" text-anchor="middle" fill="#666666">10</text>
+<line x1="202.6" x2="202.6" y1="28" y2="344" stroke="#e6e6ea"/><text x="202.6" y="358" text-anchor="middle" fill="#666666">20</text>
+<line x1="243.8" x2="243.8" y1="28" y2="344" stroke="#e6e6ea"/><text x="243.8" y="358" text-anchor="middle" fill="#666666">30</text>
+<line x1="285.1" x2="285.1" y1="28" y2="344" stroke="#e6e6ea"/><text x="285.1" y="358" text-anchor="middle" fill="#666666">40</text>
+<line x1="326.4" x2="326.4" y1="28" y2="344" stroke="#e6e6ea"/><text x="326.4" y="358" text-anchor="middle" fill="#666666">50</text>
+<line x1="367.7" x2="367.7" y1="28" y2="344" stroke="#e6e6ea"/><text x="367.7" y="358" text-anchor="middle" fill="#666666">60</text>
+<line x1="409.0" x2="409.0" y1="28" y2="344" stroke="#e6e6ea"/><text x="409.0" y="358" text-anchor="middle" fill="#666666">70</text>
+<line x1="450.3" x2="450.3" y1="28" y2="344" stroke="#e6e6ea"/><text x="450.3" y="358" text-anchor="middle" fill="#666666">80</text>
+<line x1="491.5" x2="491.5" y1="28" y2="344" stroke="#e6e6ea"/><text x="491.5" y="358" text-anchor="middle" fill="#666666">90</text>
+<line x1="532.8" x2="532.8" y1="28" y2="344" stroke="#e6e6ea"/><text x="532.8" y="358" text-anchor="middle" fill="#666666">100</text>
+<line x1="574.1" x2="574.1" y1="28" y2="344" stroke="#e6e6ea"/><text x="574.1" y="358" text-anchor="middle" fill="#666666">110</text>
+<line x1="615.4" x2="615.4" y1="28" y2="344" stroke="#e6e6ea"/><text x="615.4" y="358" text-anchor="middle" fill="#666666">120</text>
+<line x1="656.7" x2="656.7" y1="28" y2="344" stroke="#e6e6ea"/><text x="656.7" y="358" text-anchor="middle" fill="#666666">130</text>
+<line x1="698.0" x2="698.0" y1="28" y2="344" stroke="#e6e6ea"/><text x="698.0" y="358" text-anchor="middle" fill="#666666">140</text>
+<text x="120" y="20" fill="#666666">按类别计数，一格可计入多类</text>
+<text x="112" y="54.2" text-anchor="end" fill="#111111" font-size="12">Opus 5.5</text>
+<rect x="120.0" y="37.0" width="71.4" height="26.4" fill="#b3261e"/>
+<rect x="191.4" y="37.0" width="4.1" height="26.4" fill="#e8710a"/>
+<rect x="195.5" y="37.0" width="68.9" height="26.4" fill="#f4b400"/>
+<rect x="264.5" y="37.0" width="9.5" height="26.4" fill="#7b3fb0"/>
+<rect x="274.0" y="37.0" width="53.7" height="26.4" fill="#1a73e8"/>
+<text x="333.7" y="54.2" fill="#666666">19.7 题</text>
+<text x="112" y="88.7" text-anchor="end" fill="#111111" font-size="12">GPT-6.1 Sol</text>
+<rect x="120.0" y="71.4" width="57.8" height="26.4" fill="#b3261e"/>
+<rect x="177.8" y="71.4" width="4.1" height="26.4" fill="#e8710a"/>
+<rect x="181.9" y="71.4" width="41.3" height="26.4" fill="#f4b400"/>
+<rect x="223.2" y="71.4" width="7.0" height="26.4" fill="#7b3fb0"/>
+<rect x="230.2" y="71.4" width="11.1" height="26.4" fill="#1a73e8"/>
+<text x="247.4" y="88.7" fill="#666666">15.0 题</text>
+<text x="112" y="123.1" text-anchor="end" fill="#111111" font-size="12">Gemini 4 Argon</text>
+<rect x="120.0" y="105.9" width="82.6" height="26.4" fill="#b3261e"/>
+<rect x="202.6" y="105.9" width="15.3" height="26.4" fill="#e8710a"/>
+<rect x="217.8" y="105.9" width="68.9" height="26.4" fill="#f4b400"/>
+<rect x="286.8" y="105.9" width="38.4" height="26.4" fill="#7b3fb0"/>
+<rect x="325.2" y="105.9" width="57.8" height="26.4" fill="#1a73e8"/>
+<text x="389.0" y="123.1" fill="#666666">26.7 题</text>
+<text x="112" y="157.6" text-anchor="end" fill="#111111" font-size="12">Kimi K3.1 Pro</text>
+<rect x="120.0" y="140.3" width="56.6" height="26.4" fill="#b3261e"/>
+<rect x="176.6" y="140.3" width="27.7" height="26.4" fill="#e8710a"/>
+<rect x="204.2" y="140.3" width="111.5" height="26.4" fill="#f4b400"/>
+<rect x="315.7" y="140.3" width="110.2" height="26.4" fill="#7b3fb0"/>
+<rect x="425.9" y="140.3" width="48.3" height="26.4" fill="#1a73e8"/>
+<text x="480.2" y="157.6" fill="#666666">33.0 题</text>
+<text x="112" y="192.0" text-anchor="end" fill="#111111" font-size="12">Qwen 3.8 Max</text>
+<rect x="120.0" y="174.8" width="79.7" height="26.4" fill="#b3261e"/>
+<rect x="199.7" y="174.8" width="33.0" height="26.4" fill="#e8710a"/>
+<rect x="232.7" y="174.8" width="126.7" height="26.4" fill="#f4b400"/>
+<rect x="359.4" y="174.8" width="123.8" height="26.4" fill="#7b3fb0"/>
+<rect x="483.3" y="174.8" width="71.4" height="26.4" fill="#1a73e8"/>
+<text x="560.7" y="192.0" fill="#666666">37.0 题</text>
+<text x="112" y="226.4" text-anchor="end" fill="#111111" font-size="12">HY4 Preview</text>
+<rect x="120.0" y="209.2" width="93.7" height="26.4" fill="#b3261e"/>
+<rect x="213.7" y="209.2" width="63.2" height="26.4" fill="#e8710a"/>
+<rect x="276.9" y="209.2" width="148.6" height="26.4" fill="#f4b400"/>
+<rect x="425.5" y="209.2" width="161.0" height="26.4" fill="#7b3fb0"/>
+<rect x="586.5" y="209.2" width="111.5" height="26.4" fill="#1a73e8"/>
+<text x="704.0" y="226.4" fill="#666666">42.0 题</text>
+<text x="112" y="260.9" text-anchor="end" fill="#111111" font-size="12">DSV4.1 Flash</text>
+<rect x="120.0" y="243.7" width="99.1" height="26.4" fill="#b3261e"/>
+<rect x="219.1" y="243.7" width="71.4" height="26.4" fill="#e8710a"/>
+<rect x="290.5" y="243.7" width="144.5" height="26.4" fill="#f4b400"/>
+<rect x="435.0" y="243.7" width="176.3" height="26.4" fill="#7b3fb0"/>
+<rect x="611.3" y="243.7" width="126.7" height="26.4" fill="#1a73e8"/>
+<text x="744.0" y="260.9" fill="#666666">44.0 题</text>
+<text x="112" y="295.3" text-anchor="end" fill="#111111" font-size="12">GLM-5.3</text>
+<rect x="120.0" y="278.1" width="92.1" height="26.4" fill="#b3261e"/>
+<rect x="212.1" y="278.1" width="68.9" height="26.4" fill="#e8710a"/>
+<rect x="281.0" y="278.1" width="144.5" height="26.4" fill="#f4b400"/>
+<rect x="425.5" y="278.1" width="158.1" height="26.4" fill="#7b3fb0"/>
+<rect x="583.6" y="278.1" width="102.0" height="26.4" fill="#1a73e8"/>
+<text x="691.6" y="295.3" fill="#666666">41.0 题</text>
+<text x="112" y="329.8" text-anchor="end" fill="#111111" font-size="12">Seed 2.1 Pro</text>
+<rect x="120.0" y="312.6" width="66.1" height="26.4" fill="#b3261e"/>
+<rect x="186.1" y="312.6" width="8.3" height="26.4" fill="#e8710a"/>
+<rect x="194.3" y="312.6" width="74.3" height="26.4" fill="#f4b400"/>
+<rect x="268.6" y="312.6" width="56.6" height="26.4" fill="#7b3fb0"/>
+<rect x="325.2" y="312.6" width="48.3" height="26.4" fill="#1a73e8"/>
+<text x="379.5" y="329.8" fill="#666666">22.7 题</text>
+<rect x="120" y="374" width="12" height="12" fill="#b3261e"/><text x="136" y="384" fill="#666666">一处要求给多个答案</text>
+<rect x="240" y="374" width="12" height="12" fill="#e8710a"/><text x="256" y="384" fill="#666666">兼容不同的测试替身</text>
+<rect x="360" y="374" width="12" height="12" fill="#f4b400"/><text x="376" y="384" fill="#666666">猜测的别名</text>
+<rect x="440" y="374" width="12" height="12" fill="#7b3fb0"/><text x="456" y="384" fill="#666666">按猜测的测试分支</text>
+<rect x="550" y="374" width="12" height="12" fill="#1a73e8"/><text x="566" y="384" fill="#666666">吞掉异常</text>
+</svg>

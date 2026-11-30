@@ -18,11 +18,12 @@ selected language.
 
 ## Components
 
-The components use light DOM so the pixel theme can style them. `blog.js` registers the figure components.
+The components use light DOM so the pixel theme can style them. `blog.js` registers the figure components. Step-through figures extend `StepDemo` in `components/stepper.js`, which owns the step bar, narration, help tip and block highlighting; a figure supplies its copy, board markup and per-step state.
 
 | Element | Author-supplied content | Reader interaction |
 |---|---|---|
 | `<specguard-demo>` | Fallback description of the three-implementation validation task | Five reader-driven steps of one task (input, scenarios, checks, evaluation, over-assertion) via step tabs, Back/Next and ← → keys; each step highlights the labelled blocks it changes; a ? icon holds reading hints |
+| `<goal-loop-demo>` | Fallback description of the Goal2Repo loop | Five reader-driven steps of one illustrative run (goal, develop, submit, iterate, pass): a 6-hour budget bar and a pass-rate plot on one time axis |
 | `<data-chart>` | A semantic table; mark percentage headers with `data-series` and their cells with `data-value="0.619"` | Compares percentage series, preserves one decimal place, and switches between chart and original table |
 | `<image-viewer>` | A link to the original containing an image; optional `caption` attribute | Opens a native modal; Escape closes and focus returns to the image link |
 | `<source-card>` | A real source URL, author, context and authored text/media | Opens the original source; native image/video interactions remain available |

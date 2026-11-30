@@ -1,0 +1,42 @@
+goal-loop-demo { display: block; min-width: 0; }
+.gl-goal p { font-size: .8125rem; line-height: 1.5; }
+.gl-goal p + p { margin-top: 3px; }
+.gl-goal .step-key { margin-right: 6px; }
+.gl-goal code { font: .75rem var(--mono); }
+.gl-goal p > .step-sub { display: block; }
+
+/* The budget bar and the submission plot share one 0–6 h axis, so a submission sits above its own penalty. */
+.gl-left { position: absolute; top: 2px; right: 10px; font: 600 .75rem var(--mono); color: var(--ink); }
+.gl-bar { position: relative; height: 22px; border: 1px solid var(--ink); background: var(--surface); overflow: hidden; }
+.gl-seg { position: absolute; top: 0; bottom: 0; opacity: 0; transform: scaleX(0); transform-origin: left; transition: opacity 300ms, transform 450ms ease-out; }
+.gl-seg.is-on { opacity: 1; transform: none; }
+.gl-seg[data-kind='api'], .gl-legend [data-kind='api']::before { background: var(--signal); }
+.gl-seg[data-kind='tool'], .gl-legend [data-kind='tool']::before { background: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+.gl-seg[data-kind='test'], .gl-legend [data-kind='test']::before { background: var(--ink); }
+.gl-seg[data-kind='penalty'], .gl-legend [data-kind='penalty']::before { background: repeating-linear-gradient(135deg, var(--error) 0 3px, var(--error-soft) 3px 6px); }
+.gl-ticks { position: relative; height: 14px; font: .625rem var(--mono); color: var(--muted); }
+.gl-ticks span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+.gl-ticks span:first-child { transform: none; }
+.gl-ticks span:last-child { transform: translateX(-100%); }
+.gl-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: .6875rem; color: var(--muted); }
+.gl-legend span::before { content: ''; display: inline-block; width: 12px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+
+.gl-plot { position: relative; height: 84px; margin: 12px 0 4px; border-bottom: 1px solid var(--ink); }
+.gl-axis { position: absolute; top: -12px; right: 0; font: .625rem var(--mono); color: var(--muted); }
+.gl-gridline { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); }
+.gl-gridline i { position: absolute; left: 0; top: -14px; font: normal .625rem var(--mono); color: var(--muted); }
+.gl-point { position: absolute; width: 12px; height: 12px; margin: 0 0 -6px -6px; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); opacity: 0; transform: scale(.4); transition: opacity 300ms, transform 300ms; }
+.gl-point.is-on { opacity: 1; transform: none; }
+.gl-point b { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font: 600 .6875rem var(--mono); color: var(--muted); }
+.gl-point.is-latest b { color: var(--ink); }
+.gl-point.is-pass { border-color: var(--signal); background: var(--signal); border-radius: 0; transform: rotate(45deg) scale(.4); }
+.gl-point.is-pass.is-on { transform: rotate(45deg); }
+.gl-point.is-pass b { transform: translateX(-50%) rotate(-45deg); color: var(--signal); left: 0; bottom: 10px; }
+.gl-out { min-height: 3em; padding: 2px 6px; background: var(--surface); border: 1px solid var(--line); }
+
+.gl-result p { font-size: .8125rem; line-height: 1.5; }
+.gl-result strong { color: var(--signal); font-weight: 600; margin-right: 6px; }
+
+.featured-note .gl-legend { display: none; }
+@media (max-width: 600px) { .gl-legend { font-size: .625rem; } }
+@media (prefers-reduced-motion: reduce) { .gl-seg, .gl-point { transition: none; } }

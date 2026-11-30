@@ -1,0 +1,51 @@
+/* Shared shell of the step-through figures: named steps, narration, and a board of labelled blocks. */
+.step { background: var(--surface); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px 14px 14px; }
+
+/* One bar: back, the named steps, next. Every step is named, so the route is visible before starting. */
+.step-nav { display: flex; gap: 4px; align-items: stretch; }
+.step-steps { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.step-steps button { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-top-width: 3px; background: var(--surface); color: var(--muted); text-align: left; font-size: .75rem; line-height: 1.2; }
+.step-steps__n { font: .6875rem var(--mono); }
+.step-steps button.is-done { border-top-color: var(--signal); color: var(--ink); }
+.step-steps button[aria-pressed='true'] { border-color: var(--ink); border-top-color: var(--accent); background: var(--ink); color: var(--bg); }
+.step-arrow { min-width: 38px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); font-size: .8125rem; white-space: nowrap; }
+.step-arrow--next { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.step-arrow:disabled { opacity: .3; cursor: default; }
+
+.step-narration { margin: 8px 0 10px; padding: 7px 12px; border-left: 3px solid var(--accent); background: var(--tint); font-size: .875rem; line-height: 1.5; min-height: calc(3 * 1.5em + 14px); }
+.step-narration b { font-weight: 600; margin-right: .6em; }
+
+/* Board: labelled blocks; the current step's blocks are outlined, the rest step back. */
+.step-board { display: flex; flex-direction: column; gap: 8px; }
+.step-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.step-block { position: relative; padding: 20px 10px 8px; border: 1px dashed var(--line); transition: opacity 350ms, border-color 350ms, background 350ms; }
+.step-block.is-off { opacity: .28; }
+.step-block.is-off > :not(.step-tag) { opacity: 0; }
+.step-block:not(.is-focus):not(.is-off) { opacity: .62; }
+.step-block.is-focus { border: 2px solid var(--signal); background: var(--signal-soft); }
+.step-tag { position: absolute; top: -1px; left: -1px; padding: 1px 7px; background: var(--line); color: var(--ink); font: .6875rem/1.5 var(--mono); }
+.step-block.is-focus > .step-tag { background: var(--signal); color: var(--bg); }
+.step-sub { color: var(--muted); font: .6875rem var(--mono); }
+.step-key { color: var(--muted); font: .625rem var(--mono); text-transform: uppercase; letter-spacing: .02em; }
+.step-note { margin-top: 4px; }
+.step-code { margin: 2px 0 0; font: .75rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes step-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.featured-note .step { box-shadow: none; }
+.featured-note .step-steps__t { display: none; }
+.featured-note .step-steps button { justify-content: center; }
+@media (pointer: coarse) { .step-steps button, .step-arrow { min-height: 44px; } }
+/* Reading hints live behind a ? icon instead of in the article text. */
+.step-help { position: relative; display: flex; }
+.step-help__icon { min-width: 30px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 50%; aspect-ratio: 1; align-self: center; height: 30px; min-height: 0; background: var(--surface); color: var(--muted); font: 600 .8125rem var(--mono); cursor: help; }
+.step-help__icon:hover, .step-help__icon:focus-visible { border-color: var(--ink); color: var(--ink); }
+.step-help__tip { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: min(320px, 80vw); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); background: var(--surface); color: var(--ink); font-size: .8125rem; line-height: 1.5; visibility: hidden; opacity: 0; transition: opacity 150ms; }
+.step-help:hover .step-help__tip, .step-help__icon:focus + .step-help__tip { visibility: visible; opacity: 1; }
+@media (max-width: 600px) {
+  .step { padding: 10px 8px 8px; }
+  .step-steps__t { display: none; }
+  .step-steps button { justify-content: center; }
+  .step-pair { grid-template-columns: minmax(0, 1fr); }
+  .step-narration { min-height: calc(6 * 1.5em + 14px); }
+}
+@media (prefers-reduced-motion: reduce) { .step-block { transition: none; } }
+

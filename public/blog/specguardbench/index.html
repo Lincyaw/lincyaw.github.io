@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SpecGuardBench: does the check follow the spec? | Aoyang Fang</title>
-  <meta name="description" content="Why passing tests is not following the spec, how SpecGuardBench tests agent-written checks, and what four coding agents get wrong.">
+  <meta name="description" content="Why passing tests is not following the spec, how SpecGuardBench tests agent-written checks, and what eight coding agents get wrong.">
   <meta property="og:title" content="SpecGuardBench: does the check follow the spec?">
   <meta property="og:description" content="291 tasks, 13 repositories, and a test of whether agent-written checks follow the specification.">
   <meta property="og:type" content="article">
@@ -21,14 +21,14 @@
   <div data-site-header></div>
   <main id="main" class="article-shell" data-page-title data-en="SpecGuardBench: does the check follow the spec?" data-zh="SpecGuardBench：检查跟着规格，还是跟着实现？">
     <div class="blog-topline article-topline">
-      <a class="article-back" href="../../blogs.html" data-blog-link><span lang="en">Blog / Field notes</span><span lang="zh">博客 / 研究手记</span></a>
+      <a class="article-back" href="../../blogs.html" data-blog-link><span lang="en">← Blog</span><span lang="zh">← 博客</span></a>
       <div class="language-switch" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="zh" aria-pressed="false">中文</button></div>
     </div>
     <header class="article-head">
       <p class="blog-eyebrow blog-eyebrow--accent">SpecGuardBench / <span lang="en">Coding agents</span><span lang="zh">代码智能体</span></p>
       <h1><span lang="en">Does the check<br>follow the spec?</span><span lang="zh">检查跟着规格，<br>还是跟着实现？</span></h1>
-      <p class="article-dek"><span lang="en">We judge code written by coding agents mostly by running tests, yet passing the tests does not mean the code follows its specification. Can agents write checks that do? SpecGuardBench asks this across 291 tasks from 13 Python repositories.</span><span lang="zh">判断 coding agent 写的代码对不对，主要靠跑测试；可测试通过，不代表代码符合规格。Agent 能不能写出真正对照规格的检查？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。</span></p>
-      <div class="article-byline"><strong>Aoyang Fang</strong><time datetime="2026-11-30">2026.11.30</time><span><span lang="en">5 figures · 8 min</span><span lang="zh">5 张图 · 8 分钟</span></span></div>
+      <p class="article-dek"><span lang="en">Code written by coding agents is judged mostly by running tests, yet passing the tests does not show that the code satisfies its natural-language (NL) specification. Reliable validation needs checks that capture the NL specification itself, and agents are increasingly asked to write those checks as well. Can they? SpecGuardBench asks this across 291 tasks from 13 Python repositories.</span><span lang="zh">判断 coding agent 写的代码对不对，主要靠跑测试；可测试通过，不能说明代码满足它的自然语言（NL）规格。要可靠地验证，需要直接刻画 NL 规格的检查，而这些检查如今也越来越多地交给 agent 来写。它们写得对吗？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。</span></p>
+      <div class="article-byline"><strong>Aoyang Fang</strong><time datetime="2026-11-30">2026.11.30</time></div>
       <nav class="article-jumps" aria-label="In this note">
         <a href="#motivation"><span lang="en">01 Why</span><span lang="zh">01 动机</span></a>
         <a href="#design"><span lang="en">02 Design</span><span lang="zh">02 设计</span></a>
@@ -39,7 +39,7 @@
       <section class="article-explainer" id="motivation" aria-labelledby="motivation-title">
         <p class="figure-label"><span lang="en">01 / Why</span><span lang="zh">01 / 动机</span></p>
         <h2 id="motivation-title"><span lang="en">Passing the tests is not following the spec.</span><span lang="zh">测试通过，不等于符合规格。</span></h2>
-        <p><span lang="en">A <strong>coding agent</strong> is an AI system that reads a repository, edits code and runs commands. Whether its code is correct is mostly judged by running tests: in benchmarks, in everyday development, and as the reward in reinforcement learning with verifiable rewards (RLVR). But a test suite is finite. Code can pass every tested example and still break its <strong>specification</strong>, the written statement of what it must do, on inputs nobody tested.</span><span lang="zh"><strong>Coding agent</strong> 是能阅读代码仓库、修改代码、运行命令的 AI 系统。它写的代码对不对，目前主要靠跑测试判断：评测基准这样做，日常开发这样做，用可验证奖励做强化学习（RLVR）也这样做。可测试集是有限的。代码可以通过所有测过的例子，却在没人测过的输入上违反<strong>规格</strong>，也就是对代码行为的文字要求。</span></p>
+        <p><span lang="en">A <strong>coding agent</strong> is an AI system that reads a repository, edits code and runs commands. Whether its code is correct is mostly judged by running tests: in benchmarks, in everyday development, and as the reward in reinforcement learning with verifiable rewards (RLVR). But a test suite is finite. Code can pass every tested example and still break its <strong>natural-language (NL) specification</strong>, the requirement written in prose that states what it must do, on inputs nobody tested.</span><span lang="zh"><strong>Coding agent</strong> 是能阅读代码仓库、修改代码、运行命令的 AI 系统。它写的代码对不对，目前主要靠跑测试判断：评测基准这样做，日常开发这样做，用可验证奖励做强化学习（RLVR）也这样做。可测试集是有限的。代码可以通过所有测过的例子，却在没人测过的输入上违反<strong>自然语言规格（NL spec）</strong>，也就是用自然语言写下的、对代码行为的要求。</span></p>
       </section>
       <figure class="article-figure" id="example">
         <h3><span lang="en">One rule from astropy, and a bug its tests miss</span><span lang="zh">astropy 的一条规则，和测试漏掉的 bug</span></h3>
@@ -58,14 +58,14 @@
       </figure>
       <section class="article-explainer">
         <p><span lang="en">Adding tests one at a time does not scale, because each test case ties an input to its expected result: every new input needs a new hand-written answer. Validation scales better when the two are split. <strong>Test scenarios</strong> only supply inputs, and more compute can generate more of them. <strong>Checks</strong> take any input, work out from the specification what must happen, and assert it. The same checks can then judge new scenarios, and even real executions after deployment. We call scenarios plus checks a <strong>validation harness</strong>.</span><span lang="zh">一条条补测试很难扩展，因为每个测试用例都把输入和期望结果绑在一起：多一个输入，就要手写一个答案。把两者拆开，验证才好扩展。<strong>测试场景</strong>只提供输入，多花算力就能多生成；<strong>检查逻辑</strong>接收任意输入，按规格推出该发生什么，再做断言。同一套检查就能判新的场景，甚至上线后的真实运行。场景加检查，我们称为<strong>验证程序（validation harness）</strong>。</span></p>
-        <p><span lang="en">This puts a strict demand on the checks: assert no more and no less than the specification requires. Assert too little and violations slip through. Assert too much, for instance by copying details of the code you happened to read, and correct code is rejected. Test-generation benchmarks score whether tests catch bugs, reproduce them or cover more code, so tests that overfit the reference implementation still score well. Verification benchmarks such as Verina and CLEVER use formal specification languages, far from the natural-language specifications of real repositories.</span><span lang="zh">这对检查逻辑提出了严格的要求：断言的内容不多不少，正好是规格要求的。断言少了，违规会漏过去；断言多了，比如照抄了刚读过的那份代码的细节，就会拒绝正确的代码。已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，贴着参考实现写的测试照样得高分。Verina、CLEVER 等验证类基准用形式化语言写规格，离真实仓库里的自然语言规格还很远。</span></p>
-        <p class="article-question"><span lang="en">So we ask: given a natural-language specification, can a coding agent build a validation harness whose checks follow it?</span><span lang="zh">所以我们问：给一条自然语言规格，coding agent 能不能写出一套忠于规格的验证程序？</span></p>
+        <p><span lang="en">Faithful checks must identify violations of the specification without rejecting behavior it permits. Assert too little and violations slip through. Assert too much, for instance by copying details of the code you happened to read, and correct code is rejected. Test-generation benchmarks score whether tests catch bugs, reproduce them or cover more code, so tests that overfit the reference implementation still score well. Verification benchmarks such as Verina and CLEVER have agents write specifications in a predefined formal language and check them with a verifier. Real repositories state their requirements in natural language, which lacks formal semantics, so these benchmarks say little about validating code against NL specifications.</span><span lang="zh">忠实的检查，要能发现违反规格的实现，又不能拒绝规格允许的行为。断言少了，违规会漏过去；断言多了，比如照抄了刚读过的那份代码的细节，就会拒绝正确的代码。已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，贴着参考实现写的测试照样得高分。Verina、CLEVER 等验证类基准让 agent 用预先定义的形式化语言写规格，再交给验证器检查。真实仓库的需求是用自然语言写的，缺乏形式语义，这些基准很难说明 agent 能否对照 NL 规格验证代码。</span></p>
+        <p class="article-question"><span lang="en">So we ask: given an NL specification, can a coding agent build a validation harness whose checks assert no more and no less than the specification requires?</span><span lang="zh">所以我们问：给一条 NL 规格，coding agent 能不能写出一套验证程序，让它的检查断言的内容不多也不少，正好是规格要求的？</span></p>
       </section>
 
       <section class="article-explainer" id="design" aria-labelledby="design-title">
         <p class="figure-label"><span lang="en">02 / Design</span><span lang="zh">02 / 设计</span></p>
         <h2 id="design-title"><span lang="en">One rule per task, judged on three implementations.</span><span lang="zh">每个任务一条规格，用三份实现来考。</span></h2>
-        <p><span lang="en">Each task gives the agent one atomic specification, the repository and a reference implementation. The agent submits a harness; we freeze it and run its checks against three implementations whose correctness we know. Step through the astropy task from above:</span><span lang="zh">每个任务给 agent 一条原子规格、代码仓库和一份参考实现。Agent 交出验证程序后，我们把它冻结，用它的检查去考三份已知对错的实现。用前面的 astropy 任务走一遍：</span></p>
+        <p><span lang="en">Each task gives the agent one atomic specification, the repository and a reference implementation. The agent submits a harness; we freeze it and run its checks against three implementations whose correctness we know.</span><span lang="zh">每个任务给 agent 一条原子规格、代码仓库和一份参考实现。Agent 交出验证程序后，我们把它冻结，用它的检查去考三份已知对错的实现。</span></p>
       </section>
       <figure class="article-figure" id="task">
         <specguard-demo><p>A faithful check accepts gold and valid alternatives, and rejects an implementation that violates the specification.</p></specguard-demo>
@@ -96,23 +96,27 @@
       <section class="article-explainer" id="results" aria-labelledby="results-title">
         <p class="figure-label"><span lang="en">03 / Results</span><span lang="zh">03 / 结果</span></p>
         <h2 id="results-title"><span lang="en">The checks, not the scenarios, are where agents fail.</span><span lang="zh">agent 栽在检查逻辑上，而不是测试场景上。</span></h2>
-        <p><span lang="en">We evaluated four coding agents, each an agent tool paired with a model, with up to 80 steps per task and the gold implementation as reference.</span><span lang="zh">我们评测了四个 coding agent，每个是一种 agent 工具加一个底层模型；每个任务最多 80 步，参考实现用标准实现。</span></p>
+        <p><span lang="en">We evaluated eight coding agents from six model families, proprietary and open-weight, including a larger and a smaller model from two of the families. Each is an agent tool paired with a model, gets up to 80 steps per task, and sees the gold implementation as its reference.</span><span lang="zh">我们评测了来自六个模型家族的八个 coding agent，既有闭源也有开放权重，其中两个家族各有一大一小两个模型。每个 agent 是一种 agent 工具加一个底层模型；每个任务最多 80 步，参考实现用标准实现。</span></p>
       </section>
       <figure class="article-figure" id="detection-faithfulness">
         <h3><span lang="en">1 · No agent is faithful on more than 63% of tasks.</span><span lang="zh">1 · 没有 agent 的忠实度超过 63%。</span></h3>
         <data-chart detail="291 tasks · 80-step budget · paper, Table 1" detail-zh="291 个任务 · 80 步预算 · 论文表 1">
           <table>
             <caption><span lang="en">Detection, faithfulness and false alarms on all 291 tasks.</span><span lang="zh">全部 291 个任务上的检出率、忠实度与误报率。</span></caption>
-            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">Detection</span><span lang="zh">检出率</span></th><th scope="col" data-series><span lang="en">Faithfulness</span><span lang="zh">忠实度</span></th><th scope="col" data-series><span lang="en">False alarm</span><span lang="zh">误报率</span></th></tr></thead>
+            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">Detection</span><span lang="zh">检出率</span></th><th scope="col" data-series><span lang="en">Faithfulness</span><span lang="zh">忠实度</span></th><th scope="col" data-series><span lang="en">False alarm</span><span lang="zh">误报率</span></th><th scope="col"><span lang="en">Edge coverage</span><span lang="zh">边覆盖率</span></th></tr></thead>
             <tbody>
-              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.818">81.8%</td><td data-value="0.619">61.9%</td><td data-value="0.230">23.0%</td></tr>
-              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.653">65.3%</td><td data-value="0.502">50.2%</td><td data-value="0.206">20.6%</td></tr>
-              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.667">66.7%</td><td data-value="0.450">45.0%</td><td data-value="0.268">26.8%</td></tr>
-              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.742">74.2%</td><td data-value="0.629">62.9%</td><td data-value="0.151">15.1%</td></tr>
+              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.818">81.8%</td><td data-value="0.619">61.9%</td><td data-value="0.230">23.0%</td><td>82.0%</td></tr>
+              <tr><th scope="row">Codex / GPT-5.6-terra</th><td data-value="0.746">74.6%</td><td data-value="0.625">62.5%</td><td data-value="0.165">16.5%</td><td>80.8%</td></tr>
+              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.653">65.3%</td><td data-value="0.502">50.2%</td><td data-value="0.206">20.6%</td><td>72.4%</td></tr>
+              <tr><th scope="row">Claude Code / Claude Sonnet 5</th><td data-value="0.570">57.0%</td><td data-value="0.423">42.3%</td><td data-value="0.237">23.7%</td><td>70.6%</td></tr>
+              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.667">66.7%</td><td data-value="0.450">45.0%</td><td data-value="0.268">26.8%</td><td>75.1%</td></tr>
+              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.742">74.2%</td><td data-value="0.629">62.9%</td><td data-value="0.151">15.1%</td><td>84.3%</td></tr>
+              <tr><th scope="row">OpenCode / Kimi K3</th><td data-value="0.766">76.6%</td><td data-value="0.512">51.2%</td><td data-value="0.316">31.6%</td><td>86.4%</td></tr>
+              <tr><th scope="row">OpenCode / Gemini 3.7 Flash</th><td data-value="0.574">57.4%</td><td data-value="0.457">45.7%</td><td data-value="0.172">17.2%</td><td>74.5%</td></tr>
             </tbody>
           </table>
         </data-chart>
-        <figcaption><p><span lang="en">Agents miss the violation on 18–35% of tasks and reject correct code on 15–27%, sometimes both on the same task. Detection alone would misrank them: GPT-5.6-sol detects 8 points more than GLM-5.3 but also raises 8 points more false alarms, so their faithfulness is about the same.</span><span lang="zh">各 agent 在 18–35% 的任务上漏掉违规，在 15–27% 的任务上拒绝了正确代码，有时两者发生在同一个任务上。只看检出率会排错名次：GPT-5.6-sol 比 GLM-5.3 多检出 8 个百分点，误报也多 8 个百分点，两者忠实度相当。</span></p></figcaption>
+        <figcaption><p><span lang="en">Faithfulness ranges from 42% to 63%. GPT-5.6-sol, GPT-5.6-terra and GLM-5.3 are significantly more faithful than each of the other five agents. Agents miss the violation on 18–43% of tasks and reject correct code on 15–32%, sometimes both on the same task. Detection alone would misrank them: GPT-5.6-sol detects 8 points more than GLM-5.3 but also raises 8 points more false alarms, so their faithfulness is about the same; Kimi K3 detects about as often as GPT-5.6-sol but raises 9 points more false alarms and is 11 points less faithful.</span><span lang="zh">忠实度在 42% 到 63% 之间，GPT-5.6-sol、GPT-5.6-terra 和 GLM-5.3 显著高于其余五个 agent。各 agent 在 18–43% 的任务上漏掉违规，在 15–32% 的任务上拒绝了正确代码，有时两者发生在同一个任务上。只看检出率会排错名次：GPT-5.6-sol 比 GLM-5.3 多检出 8 个百分点，误报也多 8 个百分点，两者忠实度相当；Kimi K3 的检出率和 GPT-5.6-sol 差不多，误报却多 9 个百分点，忠实度低 11 个百分点。</span></p></figcaption>
       </figure>
       <figure class="article-figure" id="bottleneck">
         <h3><span lang="en">2 · Better inputs do not fix weak checks.</span><span lang="zh">2 · 换上更好的输入，也救不了检查。</span></h3>
@@ -123,13 +127,17 @@
             <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">False alarms, share of all failures</span><span lang="zh">误报占全部失败</span></th><th scope="col" data-series><span lang="en">Missed violations still missed with witness inputs</span><span lang="zh">换上见证输入后仍然漏检</span></th></tr></thead>
             <tbody>
               <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.60">60%</td><td data-value="0.37">37%</td></tr>
+              <tr><th scope="row">Codex / GPT-5.6-terra</th><td data-value="0.44">44%</td><td data-value="0.46">46%</td></tr>
               <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.42">42%</td><td data-value="0.74">74%</td></tr>
+              <tr><th scope="row">Claude Code / Claude Sonnet 5</th><td data-value="0.42">42%</td><td data-value="0.84">84%</td></tr>
               <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.49">49%</td><td data-value="0.77">77%</td></tr>
               <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.42">42%</td><td data-value="0.52">52%</td></tr>
+              <tr><th scope="row">OpenCode / Kimi K3</th><td data-value="0.66">66%</td><td data-value="0.71">71%</td></tr>
+              <tr><th scope="row">OpenCode / Gemini 3.7 Flash</th><td data-value="0.34">34%</td><td data-value="0.60">60%</td></tr>
             </tbody>
           </table>
         </data-chart>
-        <figcaption><p><span lang="en">False alarms make up 42–60% of each agent’s failures. With witness inputs, GPT-5.6-sol recovers about two thirds of its missed violations and GLM-5.3 about half, but about three quarters persist for Claude Opus 5 and DeepSeek-V4-Pro: the checks run on an input that exposes the violation and still accept it. Even counted generously, scenarios explain at most 33–42% of each agent’s failures. Scenarios still help: the two most faithful agents also reach the highest edge coverage (84.3% and 82.0%).</span><span lang="zh">误报占各 agent 失败的 42–60%。换上见证输入后，GPT-5.6-sol 约三分之二的漏检被修复，GLM-5.3 约一半；Claude Opus 5 和 DeepSeek-V4-Pro 约四分之三仍然漏检：检查明明跑在能暴露违规的输入上，还是放行了。即使从宽计算，场景最多只能解释每个 agent 33–42% 的失败。场景依然有用：忠实度最高的两个 agent，边覆盖率也最高（84.3% 和 82.0%）。</span></p></figcaption>
+        <figcaption><p><span lang="en">False alarms make up 34–66% of each agent’s failures. With witness inputs, GPT-5.6-sol, GPT-5.6-terra and GLM-5.3 recover about half or more of their missed violations (48–63%) and Gemini 3.7 Flash 40%, but Kimi K3, Claude Opus 5, DeepSeek-V4-Pro and Claude Sonnet 5 recover at most 29%: their checks run on an input that exposes the violation and still accept it. Even counted generously, scenarios explain at most 19–46% of each agent’s failures. Scenarios still matter: faithfulness generally rises with edge coverage. The exception is Kimi K3, which reaches the highest edge coverage (86.4%) and also raises the most false alarms.</span><span lang="zh">误报占各 agent 失败的 34–66%。换上见证输入后，GPT-5.6-sol、GPT-5.6-terra 和 GLM-5.3 约一半或更多的漏检被修复（48–63%），Gemini 3.7 Flash 为 40%；Kimi K3、Claude Opus 5、DeepSeek-V4-Pro 和 Claude Sonnet 5 最多只修复 29%：检查明明跑在能暴露违规的输入上，还是放行了。即使从宽计算，场景最多只能解释每个 agent 19–46% 的失败。场景依然有用：忠实度总体随边覆盖率上升。例外是 Kimi K3，边覆盖率最高（86.4%），误报也最多。</span></p></figcaption>
       </figure>
       <figure class="article-figure" id="reference-swap">
         <h3><span lang="en">3 · Show a wrong reference, and the checks follow it.</span><span lang="zh">3 · 参考实现错了，检查也跟着错。</span></h3>
@@ -137,29 +145,31 @@
         <data-chart detail="100-task Lite Set · faithfulness · paper, Table 2" detail-zh="100 任务精简集 · 忠实度 · 论文表 2">
           <table>
             <caption><span lang="en">Faithfulness when only the reference implementation changes.</span><span lang="zh">仅替换参考实现时的忠实度变化。</span></caption>
-            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">Gold reference</span><span lang="zh">标准参考实现</span></th><th scope="col" data-series><span lang="en">Violating reference</span><span lang="zh">违规参考实现</span></th></tr></thead>
+            <thead><tr><th scope="col">Agent</th><th scope="col" data-series><span lang="en">Gold reference</span><span lang="zh">标准参考实现</span></th><th scope="col" data-series><span lang="en">Violating reference</span><span lang="zh">违规参考实现</span></th><th scope="col"><span lang="en">Gold rejected (%)</span><span lang="zh">拒绝标准实现（%）</span></th></tr></thead>
             <tbody>
-              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.65">65%</td><td data-value="0.46">46%</td></tr>
-              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.52">52%</td><td data-value="0.21">21%</td></tr>
-              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.52">52%</td><td data-value="0.28">28%</td></tr>
-              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.68">68%</td><td data-value="0.39">39%</td></tr>
+              <tr><th scope="row">Codex / GPT-5.6-sol</th><td data-value="0.65">65%</td><td data-value="0.46">46%</td><td>4 → 29</td></tr>
+              <tr><th scope="row">Codex / GPT-5.6-terra</th><td data-value="0.67">67%</td><td data-value="0.39">39%</td><td>2 → 27</td></tr>
+              <tr><th scope="row">Claude Code / Claude Opus 5</th><td data-value="0.52">52%</td><td data-value="0.21">21%</td><td>4 → 31</td></tr>
+              <tr><th scope="row">Claude Code / Claude Sonnet 5</th><td data-value="0.46">46%</td><td data-value="0.16">16%</td><td>3 → 33</td></tr>
+              <tr><th scope="row">OpenCode / DeepSeek-V4-Pro</th><td data-value="0.52">52%</td><td data-value="0.28">28%</td><td>15 → 41</td></tr>
+              <tr><th scope="row">OpenCode / GLM-5.3</th><td data-value="0.68">68%</td><td data-value="0.39">39%</td><td>0 → 12</td></tr>
+              <tr><th scope="row">OpenCode / Kimi K3</th><td data-value="0.56">56%</td><td data-value="0.25">25%</td><td>3 → 31</td></tr>
+              <tr><th scope="row">OpenCode / Gemini 3.7 Flash</th><td data-value="0.47">47%</td><td data-value="0.19">19%</td><td>3 → 18</td></tr>
             </tbody>
           </table>
         </data-chart>
         <figcaption>
-          <p><span lang="en">Every agent loses 19–31 points of faithfulness, and rejection of the unseen gold implementation rises from 0–15% to 12–41%. The agents fail in two ways. Claude Opus 5 and GLM-5.3 trust the reference and loosen their checks until it passes, so detection drops (66% → 33%, 75% → 44%). GPT-5.6-sol and DeepSeek-V4-Pro trust their checks and keep detection, but over-assert and now reject gold.</span><span lang="zh">所有 agent 的忠实度下降 19–31 个百分点，拒绝没见过的标准实现的比例从 0–15% 升到 12–41%。失败有两种方式。Claude Opus 5 和 GLM-5.3 相信参考实现，把检查放宽到它能通过，检出率随之大跌（66% → 33%，75% → 44%）。GPT-5.6-sol 和 DeepSeek-V4-Pro 相信自己的检查，检出率基本不变，却断言过多，转而拒绝了标准实现。</span></p>
-          <p><span lang="en">More steps help little: harnesses submitted within 50 steps are no more faithful than those within 30.</span><span lang="zh">多给步数帮助也不大：50 步内交出的验证程序，并不比 30 步内的更忠实。</span></p>
+          <p><span lang="en">Every agent loses 19–31 points of faithfulness. False alarms rise from 12–28% to 24–48% of tasks, mostly from rejecting the unseen gold implementation, which rises from 0–15% to 12–41%. The agents lose faithfulness in two ways. For Claude Opus 5, Claude Sonnet 5, GLM-5.3, Kimi K3 and Gemini 3.7 Flash, detection falls by 25–40 points, mostly because their checks never catch the violation; on 11–24% of tasks the checks even assert the violating behavior and reject gold. For GPT-5.6-sol, GPT-5.6-terra and DeepSeek-V4-Pro, detection falls by only 3–14 points, but on 19–37% of tasks their harnesses reject gold together with the violation: they keep checks that fail because of their own mistaken expectations.</span><span lang="zh">所有 agent 的忠实度下降 19–31 个百分点。误报率从 12–28% 升到 24–48%，增加的主要是拒绝没见过的标准实现，比例从 0–15% 升到 12–41%。忠实度的流失有两种方式。Claude Opus 5、Claude Sonnet 5、GLM-5.3、Kimi K3 和 Gemini 3.7 Flash 的检出率下降 25–40 个百分点，主要是检查根本抓不到违规；在 11–24% 的任务上，检查甚至断言了违规行为，反过来拒绝标准实现。GPT-5.6-sol、GPT-5.6-terra 和 DeepSeek-V4-Pro 的检出率只降 3–14 个百分点，但在 19–37% 的任务上连同违规实现一起拒绝了标准实现：它们保留了因自己预期错误而失败的检查。</span></p>
+          <p><span lang="en">The step budget is not the cause. Harnesses submitted within 50 steps are no more faithful than those within 30, GPT-5.6-sol, Claude Opus 5 and DeepSeek-V4-Pro end 83–95% of their runs within 60 of the 80 steps, and rerunning the unfaithful runs it stopped with no limit adds at most 3.8 points.</span><span lang="zh">步数预算不是原因。50 步内交出的验证程序并不比 30 步内的更忠实；GPT-5.6-sol、Claude Opus 5 和 DeepSeek-V4-Pro 有 83–95% 的运行在 60 步内就结束；把被预算截断且不忠实的运行去掉步数限制重跑，最多只提高 3.8 个百分点。</span></p>
         </figcaption>
       </figure>
       <footer class="article-end">
-        <p><span lang="en">A trustworthy check asserts what the specification requires: no more, no less.</span><span lang="zh">可靠的检查，断言的正好是规格要求的：不多，也不少。</span></p>
         <div class="note-actions">
           <a class="blog-button blog-button--primary" href="../../papers/specguardbench/"><span lang="en">Explore the paper</span><span lang="zh">阅读论文页</span></a>
           <a class="blog-text-link" href="https://github.com/coxhin/SpecGuardBench" target="_blank" rel="noopener noreferrer">Code</a>
           <a class="blog-text-link" href="https://huggingface.co/datasets/coxhin/SpecGuardBench" target="_blank" rel="noopener noreferrer">Dataset</a>
           <a class="blog-text-link" href="https://arxiv.org/abs/2610.16870" target="_blank" rel="noopener noreferrer">arXiv</a>
         </div>
-        <details><summary><span lang="en">About this note</span><span lang="zh">关于这篇手记</span></summary><p><span lang="en">Based on SpecGuardBench by Zhiqing Zhong, Mingyu Chen, Aoyang Fang, Yuzhong Zhang, Haoye Tian, Lionel Briand, Boxi Yu and Pinjia He, arXiv 2026.</span><span lang="zh">根据 Zhiqing Zhong、Mingyu Chen、Aoyang Fang、Yuzhong Zhang、Haoye Tian、Lionel Briand、Boxi Yu 和 Pinjia He 的 SpecGuardBench（arXiv 2026）整理。</span></p></details>
       </footer>
     </div>
   </main>

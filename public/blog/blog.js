@@ -1,5 +1,6 @@
 import { applyAppearance, bindChrome, siteHeader, siteFooter } from '../site/chrome.js'
-import './components/animation.js'
+import './components/specguard-demo.js'
+import './components/goal-loop-demo.js'
 import './components/chart.js'
 import './components/image.js'
 // SourceCard is imported by an article only when it has an actual source to display.
