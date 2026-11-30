@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "serve": "presmium serve",
-    "build": "presmium build",
+    "serve": "node site/theme.mjs && presmium serve",
+    "build": "node site/theme.mjs && presmium build",
     "check": "presmium check papers/fse26"
   },
   "devDependencies": {

@@ -1,6 +1,8 @@
 import { prefetchPresentation, whenPresentationReady } from '@lincyaw/presmium/site'
 import type { SiteContent } from '@lincyaw/presmium/site'
+import '../public/site/chrome.css'
 import './style.css'
+import { applyAppearance, siteHeader, toggleAppearance } from '../public/site/chrome.js'
 import avatar from './assets/avatar.jpg'
 import { ABOUT, DIRECTIONS, NEWS, PAPERS, PROJECTS, THREADS } from './profile.ts'
 import type { Direction, Paper, Thread } from './profile.ts'
@@ -9,11 +11,8 @@ import type { Direction, Paper, Thread } from './profile.ts'
 const data = document.getElementById('presmium-site-data')?.textContent
 const site: Pick<SiteContent, 'base' | 'documents'> = data ? JSON.parse(data) : { base: '/', documents: [] }
 
-// The reader's appearance, shared with the paper pages.
-const APPEARANCE = 'presmium-appearance'
-const stored = (() => { try { return localStorage.getItem(APPEARANCE) } catch { return null } })()
-const root = document.documentElement
-root.classList.toggle('dark', stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
+// The reader's appearance is shared with the blog and the paper pages.
+applyAppearance()
 
 const esc = (text: string) => text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const documentOf = (paper: Paper) => site.documents.find(doc => doc.id === `papers/${paper.id}`)
@@ -43,17 +42,7 @@ const tag = (paper: Paper) => `<span class="px-tag" data-thread="${paper.thread}
 const PLAY = '<svg class="px-play" viewBox="0 0 6 7" aria-hidden="true" shape-rendering="crispEdges"><rect x="0" y="0" width="2" height="7"/><rect x="2" y="1" width="2" height="5"/><rect x="4" y="2" width="2" height="3"/></svg>'
 
 function header(): string {
-  return `<header class="px-header">
-    <nav class="px-header__bar" aria-label="Main">
-      <a class="px-brand" href="#top"><span class="px-brand__mark" aria-hidden="true">AF</span><span class="px-brand__name">Aoyang Fang</span></a>
-      <button class="px-menu" type="button" aria-expanded="false" aria-controls="px-links" aria-label="Menu"><span></span></button>
-      <div class="px-links" id="px-links">
-        <a href="#research">Research</a><a href="#papers">Papers</a><a href="#talks">Talks</a><a href="#projects">Projects</a><a href="#about">About</a>
-        <span class="px-links__soon">Blog <span class="px-chip">Soon</span></span>
-        <button class="px-appearance" type="button" aria-label="Switch light and dark">${root.classList.contains('dark') ? 'Light' : 'Dark'}</button>
-      </div>
-    </nav>
-  </header>`
+  return siteHeader(site.base)
 }
 
 function hero(): string {
@@ -240,9 +229,7 @@ app.addEventListener('click', (event) => {
   if (el.dataset.chapter) { state.chapter = Number(el.dataset.chapter); return render() }
   if (el.classList.contains('px-menu')) { const open = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', String(open)); return }
   if (el.classList.contains('px-appearance')) {
-    const dark = !root.classList.contains('dark')
-    root.classList.toggle('dark', dark)
-    try { localStorage.setItem(APPEARANCE, dark ? 'dark' : 'light') } catch {}
+    toggleAppearance()
     return render()
   }
 })

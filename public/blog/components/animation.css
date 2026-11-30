@@ -1,0 +1,48 @@
+specguard-demo { display: block; min-width: 0; }
+.spec-scene { background: var(--surface); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 22px 24px 12px; }
+.spec-scene__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font: .75rem var(--mono); }
+.spec-rule { margin-top: 20px; padding: 14px 16px; border-left: 3px solid var(--signal); background: var(--tint); }
+.spec-rule p { font-size: .9375rem; line-height: 1.5; margin-top: 6px; }
+.spec-rule > code { display: block; margin-top: 8px; color: var(--signal); font: .875rem var(--mono); }
+.spec-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 12px; }
+.spec-modes button { min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); font-size: .8125rem; }
+.spec-modes button[aria-pressed='true'] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.spec-check { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; border: 1px solid var(--line); opacity: .4; transition: opacity 400ms, border-color 400ms; }
+.spec-check.is-ready { opacity: 1; border-color: var(--signal); }
+.spec-check code { font: .875rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.spec-extra { min-height: 1.5em; color: var(--error); font: .75rem/1.5 var(--mono); visibility: hidden; opacity: 0; transform: translateY(4px); transition: opacity 400ms, transform 400ms; }
+.spec-extra.is-visible { visibility: visible; opacity: 1; transform: none; }
+.spec-implementations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.spec-implementation { min-width: 0; padding: 14px 10px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; background: var(--surface); transition: background 450ms, border-color 450ms, transform 450ms; }
+.spec-implementation strong { font-size: .9375rem; line-height: 1.3; font-weight: 500; min-height: 2.6em; }
+.spec-description { font-size: .8125rem; line-height: 1.45; color: var(--muted); min-height: 4.35em; }
+.spec-verdict { margin-top: auto; min-height: 2.8em; font: .8125rem/1.4 var(--mono); color: var(--muted); }
+.spec-implementation.is-checked { border-color: var(--signal); background: var(--signal-soft); }
+.spec-implementation.is-checked .spec-verdict { color: var(--signal); }
+.spec-implementation.is-wrong { border-color: var(--error); background: var(--error-soft); transform: translateY(-3px); }
+.spec-implementation.is-wrong .spec-verdict { color: var(--error); }
+.spec-caption { font-size: .9375rem; line-height: 1.55; min-height: 4.65em; margin: 12px 0 20px; }
+.spec-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; }
+.spec-controls__play, .spec-controls__stages { display: flex; gap: 8px; }
+.stage-button { min-width: 34px; min-height: 34px; padding: 4px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); font: .8125rem var(--mono); }
+.stage-button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.spec-source { margin-top: 12px; }
+.featured-note .spec-scene { box-shadow: none; padding: 18px 16px 12px; }
+.featured-note .spec-description { display: none; }
+.featured-note .spec-implementation { padding: 12px 8px; }
+.featured-note .spec-rule { margin-top: 14px; }
+.featured-note .spec-caption { font-size: .875rem; }
+.featured-note .spec-source { font-size: .75rem; }
+@media (max-width: 600px) {
+  .spec-scene { padding: 16px 12px 12px; }
+  .spec-rule { padding: 12px; }
+  .spec-rule p { font-size: .875rem; }
+  .spec-implementations { gap: 7px; }
+  .spec-implementation { padding: 12px 6px; }
+  .spec-implementation strong { font-size: .8125rem; }
+  .spec-description { font-size: .75rem; min-height: 5.8em; }
+  .spec-verdict { font-size: .75rem; }
+  .spec-modes button { padding: 7px 8px; }
+  .spec-caption { min-height: 6.2em; }
+}
+@media (pointer: coarse) { .stage-button { min-width: 40px; min-height: 44px; } .spec-modes button { min-height: 44px; } }

@@ -1,0 +1,58 @@
+# Visual notes
+
+The blog at `/blogs.html` uses short, bilingual HTML articles with interactive figures. Presmium serves and publishes
+these files through the workspace's `public/` directory. Run `pnpm serve` to preview them and `pnpm build` to export
+the whole site. English is the default; the language switch and `?lang=zh` select Chinese.
+
+## Add a note
+
+Copy `specguardbench/index.html` to a new folder under `public/blog/`. Update the title, description, publication
+date, article text and figures. Add its entry to `public/blogs.html`. Keep one finding per figure and put the
+data source beside it. Keep the default English content in `<span lang="en">` and its translation in
+`<span lang="zh">`.
+
+Link `blog.css` and `blog.js` from the page. Link `public/site/theme.css` relative to the page's depth, as the existing note does. This stylesheet is generated
+from `theme/theme.json` and `theme/pixel.css` by both `pnpm serve` and `pnpm build`; it is not checked in. Keep internal site links relative
+so the site also works under a repository prefix. Use `data-blog-link` on links between blog pages to retain the
+selected language.
+
+## Components
+
+The components use light DOM so the pixel theme can style them. `blog.js` registers the figure components.
+
+| Element | Author-supplied content | Reader interaction |
+|---|---|---|
+| `<specguard-demo>` | Fallback description of the three-implementation validation task | Plays once on first visibility, pauses off screen, supports replay, stage selection and spec/reference check comparison; reduced motion shows the final state |
+| `<data-chart>` | A semantic table; mark percentage headers with `data-series` and their cells with `data-value="0.619"` | Compares percentage series, preserves one decimal place, and switches between chart and original table |
+| `<image-viewer>` | A link to the original containing an image; optional `caption` attribute | Opens a native modal; Escape closes and focus returns to the image link |
+| `<source-card>` | A real source URL, author, context and authored text/media | Opens the original source; native image/video interactions remain available |
+
+`data-chart` visualizes each marked column as a percentage series from 0 to 1. Unmarked columns remain available
+in the table. Give series headers English and Chinese spans to translate the legend. The original table remains
+readable when JavaScript is disabled.
+
+## Add an original-post card
+
+No source cards are mounted in the initial blog. Import the component in an article's module only when there is
+a real source to show:
+
+```js
+import '../components/source-card.js'
+```
+
+Use a `<source-card platform="x">` with `href` set to the actual original-post permalink. Set `author`, `context`
+(for example the handle and capture date), and `link-label`. Put the captured text, image or video inside the
+element. `avatar` is optional. `likes` is an optional integer snapshot, not a live count or an action button.
+The component escapes the metadata and accepts only HTTP(S) source and avatar URLs. It does not fetch X data or
+load a third-party widget. Keep captured media beside the article and retain the attribution and permalink.
+
+For a paper source, omit `platform="x"` and set the original paper's URL. Cards share the site's square corners,
+hard shadow and light/dark tokens. Place a card beside the text on wide layouts, and keep it in a collapsed
+related-discussion section at the end on phones.
+
+## Content sources
+
+`specguardbench/construction.png` is the original paper's Figure 2, copied from
+`papers/specguardbench/figures/construction-violation-synthesis-and-filters.png` for static publication. Update
+both if the original changes. Scores and task details follow `papers/specguardbench/highlights.md` (Tables 1–2,
+§2.1 and Appendix B). The first figure is an explicitly labelled schematic, not measured agent output.

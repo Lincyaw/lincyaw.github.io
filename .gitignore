@@ -11,6 +11,7 @@ push.sh
 *.synctex.gz
 *.fdb_latexmk
 /dist/
+/public/site/theme.css
 /.presmium/
 papers/*/source/
 node_modules/
