@@ -68,6 +68,8 @@ repository prefix.
 | `<Details summary="…">…</Details>` | a collapsed block |
 | `<Points>` + Markdown list | the bulleted list style of the articles |
 | `<Spec name="validate(value)">…</Spec>` | a rule with the function it belongs to |
+| `<Glossary title="Concepts">` with `<Concept id="check" name="check" match="Checks" section="motivation">definition</Concept>` | the note's concepts, written once, listed at the end of the note; `section` is the id of the `<Section>` that introduces the concept; `match` adds spellings besides `name`, comma-separated, in this language. The build links every mention of the concept, in headings, text, tables and captions (not in the title, code or interactive figures); the first **bold** spelling or `<Term>` name is its definition, anchored `#def-<id>`. Each link shows the definition on hover |
+| `<C id="check">check</C>` | a concept mentioned without bold, linked to its entry |
 | ` ```python ` fence, ` ```diff python ` fence | highlighted at build time with Shiki, in colours taken from the theme; a `diff` fence marks removed and added lines, and the word after it highlights the lines in that language; any other fence is plain preformatted text |
 | `<specguard-demo>…</specguard-demo>` and other custom elements | passed through as written; the text inside is the fallback |
 
@@ -95,7 +97,10 @@ Most readers are on a screen wider than it is tall, so a figure is laid out acro
 7. **Every device.** Figures, panels and step boards are size containers: their columns follow the width the figure
    actually gets, not the screen. Rows drop to two columns, then one, as that width shrinks, so the same figure
    works in the wide layout, in the column, on a tablet and on a phone.
-8. **Vary the form.** Successive figures do not share one look. Introduce an idea in one form and move to another
+8. **Concepts.** Give a note with more than a handful of terms a `<Glossary>`, so the reader can hover a term
+   anywhere to see what it means. Take each definition from the note's own defining sentence, and bold a term where
+   it is defined.
+9. **Vary the form.** Successive figures do not share one look. Introduce an idea in one form and move to another
    when the note moves on: the tagged blocks of the scenario/check board, the flow and verdict matrix of the task
    demo, a chart beside its reading.
 
@@ -113,6 +118,7 @@ The components use light DOM so the pixel theme can style them. `blog.js` regist
 | `<specguard-demo>` | Fallback description of the three-implementation validation task | Five reader-driven steps of one task (input, scenarios, checks, evaluation, over-assertion) via step tabs, Back/Next and ← → keys: a flow of solid nodes (input → agent → harness) lights up step by step above a verdict matrix of the three implementations and the score; on a narrow board the flow runs top to bottom; a ? icon holds reading hints |
 | `<scenario-check-demo>` | Fallback description of test cases against test scenarios plus a check | Four reader-driven steps on the astropy rule (test cases, scenarios, check, run on the violating implementation); “Generate again” draws new random inputs by format rules, and every verdict, including a count over 1000 fresh inputs, is computed from the rule |
 | `<goal-loop-demo>` | Fallback description of the Goal2Repo loop | Five reader-driven steps of one illustrative run (goal, develop, submit, iterate, pass): the goal and the result on the left, a 6-hour budget bar above a pass-rate plot on the right so both keep one time axis |
+| `a.concept-ref` (`components/concept-tip.js`) | Built from a `<Glossary>`; nothing to write by hand | Hovering or focusing a linked concept shows its name and definition in a card beside the word, below it or above it near the bottom of the screen; the pointer can move into the card. A click or tap shows it without leaving the page; a second tap, a tap elsewhere or Escape closes it |
 | `<data-chart>` | A semantic table; mark percentage headers with `data-series` and their cells with `data-value="0.619"` | Compares percentage series, preserves one decimal place, and switches between chart and original table |
 | `<image-viewer>` | A link to the original containing an image; optional `caption` attribute | Opens a native modal; Escape closes and focus returns to the image link |
 | `<source-card>` | A real source URL, author, context and authored text/media | Opens the original source; native image/video interactions remain available |

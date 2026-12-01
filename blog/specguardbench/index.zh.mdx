@@ -393,3 +393,29 @@ Faithfulness 的下降有两种方式：
 </Caption>
 
 </Figure>
+
+
+<Glossary title="概念表">
+
+<Concept id="coding-agent" name="coding agent" match="Coding agent" section="motivation">能阅读代码仓库、修改代码、运行命令的 AI 系统。</Concept>
+<Concept id="nl-spec" name="NL spec" section="motivation">自然语言规格：用自然语言写下的、对代码行为的要求，简称 spec。</Concept>
+<Concept id="gold" name="gold implementation" section="motivation">项目中满足 spec 的原始实现。</Concept>
+<Concept id="violation" name="violating implementation" section="motivation">违反 spec 的实现。基准中由 LLM 修改代码，只让目标 atomic spec 不再成立。</Concept>
+<Concept id="test-scenario" name="test scenario" section="motivation">测试场景：只提供输入，不带期望结果，多花算力就能多生成。</Concept>
+<Concept id="check" name="check" section="motivation">检查：接收任意输入，按 spec 推出该发生什么，再做断言。</Concept>
+<Concept id="harness" name="validation harness" section="motivation">验证程序：test scenario 加 check。</Concept>
+<Concept id="faithful" name="faithful" section="motivation">忠实：一套 check 能发现违反 spec 的实现，又不拒绝 spec 允许的行为。</Concept>
+<Concept id="reference" name="reference implementation" section="motivation">参考实现：agent 写检查时能看到的那份实现。它可能对也可能错，agent 不会被告知。</Concept>
+<Concept id="feature" name="feature" section="design">FeatureBench 中的功能开发任务，论文中也称 instance。每个 feature 都包含功能 spec、gold implementation 和对应的测试集。</Concept>
+<Concept id="atomic-spec" name="atomic spec" section="design">原子规格：由 LLM 从功能 spec 中拆出、可以单独违反的一条要求，文字直接取自原文。每条对应一个任务。</Concept>
+<Concept id="witness" name="differential witness" section="design">差异见证：能让 violating implementation 与 gold implementation 表现不同的 test scenario。</Concept>
+<Concept id="alternative" name="valid alternative" section="design">合法替代实现：为相邻 atomic spec 构造的 violating implementation。目标 atomic spec 仍然成立，因此 faithful 的 check 必须接受它。</Concept>
+<Concept id="full-set" name="Full Set" section="design">来自 30 个 feature 的 291 个任务。</Concept>
+<Concept id="lite-set" name="Lite Set" section="design">精简集：从 Full Set 中按 feature 分层随机抽出的 100 条 atomic spec。</Concept>
+<Concept id="detection" name="Detection" match="Detection ↑" section="results">检出率：check 拒绝了 violating implementation 的任务占比。</Concept>
+<Concept id="false-alarm" name="False alarm" match="False alarm ↓" section="results">误报率：check 拒绝了 gold implementation 或任一 valid alternative 的任务占比。</Concept>
+<Concept id="faithfulness" name="Faithfulness" match="Faithfulness ↑" section="results">忠实度：check 既拒绝了 violating implementation，又接受了所有满足 spec 的实现的任务占比。这是核心指标。</Concept>
+<Concept id="missed" name="missed violation" section="results">漏检：check 没有拒绝 violating implementation 的情况。</Concept>
+<Concept id="edge-coverage" name="Edge coverage" match="Edge coverage ↑" section="results">边覆盖率：test scenario 执行到的控制流边的占比，统计范围是 gold implementation 中实现该 spec 的函数及其调用到的函数。</Concept>
+
+</Glossary>

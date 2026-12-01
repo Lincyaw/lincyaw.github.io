@@ -195,6 +195,25 @@ function Panel({ tag, tall, full, children }) {
   return h('section', { className: ['panel', tall && 'panel--tall', full && 'panel--full'].filter(Boolean) }, [h('span', { className: 'panel-tag' }, tag), ...children])
 }
 
+/**
+ * The note's concepts, written once. Each <Concept> gives an id, the name shown, the section it belongs to and its
+ * definition; `match` lists further spellings (comma-separated, in this language) besides the name. site/blog.mjs
+ * links the concept's mentions in the text to it, and the list renders at the end of the note, where the hover
+ * definitions of public/blog/components/concept-tip.js read it.
+ */
+function Glossary({ title, children }) {
+  return h('section', { className: 'glossary', id: 'glossary', dataGlossary: true }, [h('h2', title), h('dl', elements(children))])
+}
+
+function Concept({ id, name, match, section, children }) {
+  return h('div', { className: 'glossary-entry', id: `concept-${id}`, dataConcept: id, dataSection: section, dataMatch: match ? `${name},${match}` : name }, [
+    h('dt', name), h('dd', inline(children)),
+  ])
+}
+
+/** A concept mentioned in the text that is not in bold: links to its entry. */
+const C = ({ id, children }) => h('a', { className: 'concept-ref', href: `#concept-${id}`, dataConcept: id }, children)
+
 export function components(context) {
   return {
     Section: props => Section(props, context),
@@ -208,6 +227,7 @@ export function components(context) {
     Note: classed('p', 'metric-note'),
     TableNote: classed('p', 'table-note'),
     Pair: ({ children }) => h('div', { className: 'figure-pair' }, elements(children)),
+    Glossary, Concept, C,
     Chart, Table, Image, Concepts, Term, Details, Points, Spec, pre,
   }
 }

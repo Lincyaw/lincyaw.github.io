@@ -1,0 +1,25 @@
+/* Concepts in the text: a dotted underline; hovering, focusing or tapping one shows its definition beside it. */
+/* Light, so a paragraph with several concepts still reads as text; the word turns to the accent colour on hover. */
+a.concept-ref { color: inherit; text-decoration: underline dotted color-mix(in srgb, var(--accent) 50%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: help; }
+a.concept-ref:hover, a.concept-ref[aria-describedby] { color: var(--accent); }
+a.concept-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.concept-tip { position: fixed; z-index: 50; max-width: min(340px, calc(100vw - 24px)); padding: 9px 12px 10px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: .8125rem; line-height: 1.55; pointer-events: auto; animation: concept-tip-in 140ms ease-out; }
+.concept-tip[hidden] { display: none; }
+.concept-tip__name { display: block; margin-bottom: 3px; font-size: .8125rem; font-weight: 700; }
+.concept-tip__body { display: block; color: var(--ink); }
+.concept-tip__body strong { font-weight: 600; }
+@keyframes concept-tip-in { from { opacity: 0; transform: translateY(var(--tip-shift, 3px)); } to { opacity: 1; transform: none; } }
+.concept-tip[data-side='above'] { --tip-shift: -3px; }
+@media (prefers-reduced-motion: reduce) { .concept-tip { animation: none; } }
+
+/* The glossary at the end of the note: the same entries in full, for no-script readers and print. */
+.glossary { margin: 48px 0 0; padding-top: 24px; border-top: 2px solid var(--ink); }
+.glossary h2 { font-size: 1.25rem; margin-bottom: 14px; }
+.glossary dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; font-size: .9375rem; line-height: 1.6; }
+.glossary-entry { display: contents; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; color: var(--muted); }
+.glossary-entry:target dt, .glossary-entry:target dd { background: var(--signal-soft); }
+@media (max-width: 600px) { .glossary dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .glossary dd { margin-bottom: 10px; } }
+@media print { .concept-tip { display: none !important; } }

@@ -2,6 +2,7 @@
 @import url('./components/stepper.css');
 @import url('./components/specguard-demo.css');
 @import url('./components/scenario-check-demo.css');
+@import url('./components/concept-tip.css');
 @import url('./components/goal-loop-demo.css');
 
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }

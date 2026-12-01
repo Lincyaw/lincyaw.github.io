@@ -42,7 +42,67 @@ async function render(file) {
   const { data, body } = frontmatter(readFileSync(file, 'utf8'))
   const context = { jumps: [] }
   const { default: Content } = await evaluate(body, { ...runtime, remarkPlugins: [remarkGfm], rehypePlugins: [rehypeCodeMeta], baseUrl: new URL(`file://${file}`) })
-  return { data, context, body: [Content({ components: runtime.components(context) })].flat(Infinity) }
+  const nodes = [Content({ components: runtime.components(context) })].flat(Infinity)
+  linkConcepts(nodes)
+  return { data, context, body: nodes }
+}
+
+// ---- Concepts ------------------------------------------------------------------------------------------------
+
+const textOf = node => node.type === 'text' ? node.value : (node.children ?? []).map(textOf).join('')
+
+/**
+ * Links every mention of the note's concepts to its glossary, for the hover definitions of
+ * public/blog/components/concept-tip.js. A bold phrase or a <Term> name that spells a concept is its definition: the
+ * first of them is anchored def-<concept>. Every other mention is linked too, in headings, text, tables and captions;
+ * the title, code and the interactive figures are left as they are. Runs on one language at a time.
+ */
+const SKIP = new Set(['a', 'code', 'pre', 'h1', 'svg', 'button', 'script', 'style'])
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+function linkConcepts(body) {
+  const spellings = new Map()
+  const collect = node => {
+    if (node.properties?.dataMatch) {
+      for (const spelling of String(node.properties.dataMatch).split(',')) spellings.set(spelling.trim(), node.properties.dataConcept)
+      delete node.properties.dataMatch
+    }
+    node.children?.forEach(collect)
+  }
+  body.forEach(collect)
+  if (!spellings.size) return
+  const byLower = new Map([...spellings].map(([spelling, id]) => [spelling.toLowerCase(), id]))
+  // Longest first, whole words with an optional plural ending. Only Latin letters, digits and _ count as joined, so a
+  // term set directly against Chinese text still matches.
+  const word = '[A-Za-z0-9_\\u00C0-\\u024F]'
+  const pattern = new RegExp(`(?<!${word})(${[...spellings.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|')})(?:e?s)?(?!${word})`, 'gi')
+  const anchored = new Set()
+  const link = (id, children, definition = false) => {
+    const properties = { className: 'concept-ref', href: `#concept-${id}`, dataConcept: id }
+    if (definition && !anchored.has(id)) { anchored.add(id); properties.id = `def-${id}` }
+    return h('a', properties, children)
+  }
+  const linkText = value => {
+    const out = []
+    let last = 0
+    for (const match of value.matchAll(pattern)) {
+      if (match.index > last) out.push({ type: 'text', value: value.slice(last, match.index) })
+      out.push(link(byLower.get(match[1].toLowerCase()), [{ type: 'text', value: match[0] }]))
+      last = match.index + match[0].length
+    }
+    if (!out.length) return null
+    if (last < value.length) out.push({ type: 'text', value: value.slice(last) })
+    return out
+  }
+  const walk = nodes => nodes.flatMap(node => {
+    if (node.type === 'text') return linkText(node.value) ?? [node]
+    if (node.type !== 'element' || SKIP.has(node.tagName) || node.tagName.includes('-') || node.properties?.dataGlossary !== undefined) return [node]
+    const id = ['strong', 'dt'].includes(node.tagName) ? spellings.get(textOf(node).trim()) : undefined
+    if (id && node.tagName === 'strong') return [link(id, [node], true)]
+    if (id) return [{ ...node, children: [link(id, node.children, true)] }]
+    return [{ ...node, children: walk(node.children) }]
+  })
+  body.splice(0, body.length, ...walk(body))
 }
 
 // ---- Merging the two languages -------------------------------------------------------------------------------

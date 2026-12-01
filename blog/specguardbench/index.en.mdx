@@ -397,3 +397,29 @@ Table 6 of the paper gives the differences between the agents that Section 03 co
 </Caption>
 
 </Figure>
+
+
+<Glossary title="Concepts">
+
+<Concept id="coding-agent" name="coding agent" section="motivation">An AI system that reads a repository, edits code and runs commands.</Concept>
+<Concept id="nl-spec" name="NL spec" section="motivation">Natural-language specification: the requirement written in prose that states what the code must do; the spec for short.</Concept>
+<Concept id="gold" name="gold implementation" section="motivation">The project’s original implementation, which satisfies the spec.</Concept>
+<Concept id="violation" name="violating implementation" match="violating implementation, Violation" section="motivation">An implementation that breaks the spec. In the benchmark, an LLM edits the code so that only the target requirement breaks.</Concept>
+<Concept id="test-scenario" name="test scenario" match="Test scenarios" section="motivation">Inputs only, with no expected results; more compute can generate more of them.</Concept>
+<Concept id="check" name="check" match="Checks" section="motivation">Takes any input, works out from the specification what must happen, and asserts it.</Concept>
+<Concept id="harness" name="validation harness" section="motivation">Test scenarios plus checks.</Concept>
+<Concept id="faithful" name="faithful" section="motivation">Checks are faithful when they identify violations of the specification without rejecting behavior it permits.</Concept>
+<Concept id="reference" name="reference implementation" section="motivation">The implementation the agent sees while writing checks. It may be right or wrong, and the agent is not told which.</Concept>
+<Concept id="feature" name="feature" match="features" section="design">A feature task of FeatureBench, also called an instance in the paper. Each comes with a specification, the gold implementation and its test suite.</Concept>
+<Concept id="atomic-spec" name="atomic specification" match="Atomic specification" section="design">A requirement split from a feature specification that can be broken on its own, copied verbatim from the original. Each is one task.</Concept>
+<Concept id="witness" name="differential witness" section="design">Test scenarios on which the violating implementation and the gold implementation behave differently.</Concept>
+<Concept id="alternative" name="valid alternative" match="Valid alternative" section="design">A violation built for a neighbouring requirement whose code overlaps with the target’s. It still satisfies the target requirement, so faithful checks must accept it.</Concept>
+<Concept id="full-set" name="Full Set" section="design">The 291 tasks from 30 instances.</Concept>
+<Concept id="lite-set" name="Lite Set" section="design">100 specifications sampled from the Full Set, stratified by instance.</Concept>
+<Concept id="detection" name="Detection" match="Detection ↑" section="results">Share of tasks where the checks reject the violating implementation.</Concept>
+<Concept id="false-alarm" name="False alarm" match="False alarm ↓" section="results">Share of tasks where the checks reject the gold implementation or a valid alternative.</Concept>
+<Concept id="faithfulness" name="Faithfulness" match="Faithfulness ↑" section="results">Share of tasks where the checks reject the violation and accept every satisfying implementation. The headline metric.</Concept>
+<Concept id="missed" name="missed violation" section="results">A task where the checks do not reject the violating implementation.</Concept>
+<Concept id="edge-coverage" name="Edge coverage" match="Edge coverage ↑" section="results">Fraction of control-flow edges the test scenarios execute in the gold-implementation functions implementing the specification, and in the functions they call.</Concept>
+
+</Glossary>
