@@ -1,7 +1,7 @@
-// Picks one of the blog's type styles at random, so the pages do not always wear the pixel face. The style holds while
+// Picks one of the site's type styles at random, so the pages do not always wear the pixel face. The style holds while
 // the reader moves between pages in a tab and changes on a reload. `?style=<name>` pins a style; the Aa button in the
-// top line rolls another. Load it in <head> without defer so the
-// style is set before the first paint.
+// header rolls another. Static pages load it in <head> without defer so the style is set before the first paint; the
+// home page imports it before it renders.
 ;(() => {
   const styles = {
     pixel: { label: 'Pixel', families: [] },
@@ -15,8 +15,9 @@
   const loaded = new Set()
 
   function apply(name) {
-    root.dataset.blogStyle = name
-    try { sessionStorage.setItem('blog:style', name) } catch {}
+    root.dataset.siteStyle = name
+    root.dataset.siteStyleLabel = styles[name].label
+    try { sessionStorage.setItem('site:style', name) } catch {}
     const { families } = styles[name]
     if (families.length && !loaded.has(name)) {
       loaded.add(name)
@@ -25,7 +26,7 @@
       link.href = `https://fonts.googleapis.com/css2?${families.map(f => `family=${f}`).join('&')}&display=swap`
       document.head.append(link)
     }
-    document.querySelectorAll('[data-style-roll] [data-style-name]').forEach(el => { el.textContent = styles[name].label })
+    document.querySelectorAll('[data-style-name]').forEach(el => { el.textContent = styles[name].label })
   }
 
   // A different style from the current one (or the previous load's), so a refresh always shows a change.
@@ -36,24 +37,13 @@
 
   const pinned = new URLSearchParams(location.search).get('style')
   let kept = null
-  try { kept = sessionStorage.getItem('blog:style') } catch {}
+  try { kept = sessionStorage.getItem('site:style') } catch {}
   const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'
   if (styles[pinned]) apply(pinned)
   else if (styles[kept] && !reload) apply(kept)
   else apply(roll(kept))
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const topline = document.querySelector('.blog-topline')
-    if (!topline) return
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'style-roll'
-    button.dataset.styleRoll = ''
-    button.innerHTML = '<span aria-hidden="true">Aa</span> <span data-style-name></span><span class="visually-hidden" lang="en"> · change typeface</span><span class="visually-hidden" lang="zh"> · 换一套字体</span>'
-    button.addEventListener('click', () => apply(roll(root.dataset.blogStyle)))
-    const languages = topline.querySelector('.language-switch')
-    if (languages) languages.before(button)
-    else topline.append(button)
-    apply(root.dataset.blogStyle)
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-style-roll]')) apply(roll(root.dataset.siteStyle))
   })
 })()

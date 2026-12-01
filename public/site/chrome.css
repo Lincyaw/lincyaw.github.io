@@ -20,6 +20,9 @@ button { font: inherit; color: inherit; }
 .px-links a { color: var(--ink); text-decoration: none; }
 .px-links a:hover, .px-links a[aria-current='page'] { box-shadow: inset 0 -3px 0 var(--accent); }
 .px-appearance { min-height: 36px; padding: 0 10px; border: 0; background: none; box-shadow: inset 0 0 0 2px var(--ink); cursor: pointer; font: 11px var(--pixel); text-transform: uppercase; }
+.px-style { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; background: none; box-shadow: inset 0 0 0 2px var(--line); cursor: pointer; font: 11px var(--pixel); text-transform: uppercase; color: var(--muted); }
+.px-style:hover { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.px-style span[aria-hidden] { font: 600 13px var(--display); text-transform: none; color: var(--ink); }
 .px-menu { display: none; width: 44px; height: 44px; border: 0; background: var(--ink); cursor: pointer; }
 .px-menu span, .px-menu span::before, .px-menu span::after { display: block; width: 18px; height: 2px; margin: 0 auto; background: var(--bg); position: relative; content: ''; }
 .px-menu span::before { position: absolute; top: -6px; }
@@ -35,4 +38,13 @@ button { font: inherit; color: inherit; }
   .px-menu[aria-expanded='true'] + .px-links { display: flex; }
   .px-links > * { min-height: 44px; display: flex; align-items: center; }
 }
+/* Type styles: style.js picks one per visit and sets html[data-site-style]. Only the label face (--pixel) and the
+   heading face (--display) change; body text stays IBM Plex Sans, and colors keep their meanings. */
+body { --display: var(--sans); }
+h1, h2, h3 { font-family: var(--display); }
+html[data-site-style='arcade'] body { --px-font: 'Pixelify Sans', ui-monospace, monospace; --display: 'Pixelify Sans', var(--pm-font-sans); }
+html[data-site-style='terminal'] body { --px-font: 'Space Mono', var(--pm-font-mono); --display: 'Space Mono', var(--pm-font-mono); }
+html[data-site-style='editorial'] body { --px-font: var(--pm-font-mono); --display: 'Fraunces', Georgia, serif; }
+html[data-site-style='poster'] body { --px-font: 'DM Mono', var(--pm-font-mono); --display: 'Bricolage Grotesque', var(--pm-font-sans); }
+html[data-site-style='arcade'] :is(h1, h2, h3), html[data-site-style='terminal'] :is(h1, h2, h3) { letter-spacing: -.01em; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }

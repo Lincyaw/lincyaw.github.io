@@ -22,8 +22,14 @@ export function siteHeader(base, current = '') {
     <button class="px-menu" type="button" aria-expanded="false" aria-controls="px-links" aria-label="Menu"><span></span></button>
     <div class="px-links" id="px-links">${sections.map(label => `<a href="${escapeHtml(base)}#${label.toLowerCase()}">${label}</a>`).join('')}
       <a href="${escapeHtml(base)}blogs.html"${current === 'blog' ? ' aria-current="page" data-blog-link' : ''}>Blog</a>
-      <button class="px-appearance" type="button" aria-label="Switch light and dark">${document.documentElement.classList.contains('dark') ? 'Light' : 'Dark'}</button>
+      ${styleButton()}<button class="px-appearance" type="button" aria-label="Switch light and dark">${document.documentElement.classList.contains('dark') ? 'Light' : 'Dark'}</button>
     </div></nav></header>`
+}
+
+// The typeface roll of style.js, shown only when the page loads it.
+function styleButton() {
+  const label = document.documentElement.dataset.siteStyleLabel
+  return label ? `<button class="px-style" type="button" data-style-roll aria-label="Change typeface" title="Change typeface"><span aria-hidden="true">Aa</span> <span data-style-name>${escapeHtml(label)}</span></button>` : ''
 }
 
 export function siteFooter() {

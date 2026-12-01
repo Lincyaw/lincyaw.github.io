@@ -1,5 +1,6 @@
 import { prefetchPresentation, whenPresentationReady } from '@lincyaw/presmium/site'
 import type { SiteContent } from '@lincyaw/presmium/site'
+import '../public/site/style.js'
 import '../public/site/chrome.css'
 import './style.css'
 import { applyAppearance, siteHeader, toggleAppearance } from '../public/site/chrome.js'

@@ -13,7 +13,7 @@ h1, h2, h3, p, figure { margin: 0; }
 h1, h2, h3 { text-wrap: balance; }
 a { text-underline-offset: .25em; }
 .blog-shell { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
-.blog-topline { display: flex; justify-content: flex-start; align-items: center; gap: 16px; padding-top: 40px; }
+.blog-topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 40px; }
 .blog-eyebrow { font: .75rem/1.6 var(--pixel); letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
 .blog-eyebrow--accent { color: var(--accent); }
 .language-switch { flex: none; display: inline-flex; gap: 3px; border: 1px solid var(--line); padding: 3px; }
@@ -189,17 +189,3 @@ data-chart[compact] .data-chart__plot { gap: 0; }
 .note-cover .cover-error-fill { fill: var(--error); }
 @media (max-width: 600px) { .note-cover { max-width: 240px; } }
 
-/* Type styles: style.js picks one per load and sets html[data-blog-style]. Only the label and heading faces change;
-   body text stays IBM Plex Sans, and colors keep their meanings. */
-body { --display: var(--sans); }
-h1, h2, h3 { font-family: var(--display); }
-html[data-blog-style='arcade'] body { --px-font: 'Pixelify Sans', ui-monospace, monospace; --display: 'Pixelify Sans', var(--pm-font-sans); }
-html[data-blog-style='terminal'] body { --px-font: 'Space Mono', var(--pm-font-mono); --display: 'Space Mono', var(--pm-font-mono); }
-html[data-blog-style='editorial'] body { --px-font: var(--pm-font-mono); --display: 'Fraunces', Georgia, serif; }
-html[data-blog-style='poster'] body { --px-font: 'DM Mono', var(--pm-font-mono); --display: 'Bricolage Grotesque', var(--pm-font-sans); }
-html[data-blog-style='arcade'] :is(h1, h2, h3), html[data-blog-style='terminal'] :is(h1, h2, h3) { letter-spacing: -.01em; }
-.style-roll { margin-left: auto; min-height: 32px; padding: 5px 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: .8125rem var(--mono); }
-.style-roll:hover { color: var(--ink); border-color: var(--ink); }
-.style-roll span[aria-hidden] { font-family: var(--display); font-weight: 600; color: var(--ink); }
-.blog-topline .style-roll + .language-switch { margin-left: 0; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
