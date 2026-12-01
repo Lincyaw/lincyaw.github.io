@@ -405,3 +405,23 @@ Goal2Repo 的 goal 由上游仓库的 test 和自然语言 spec 定义，两者�
 </Points>
 
 </Section>
+
+
+<Glossary title="概念表">
+
+<Concept id="nl2repo" name="NL2Repo 范式" match="NL2Repo" section="motivation">让 agent 从 0 开始实现一份 repo，一次调用，结束后收集结果并使用 test 评分。</Concept>
+<Concept id="long-horizon" name="long-horizon coding task" section="motivation">具有清晰的需求（spec）和明确的验收标准（test），并在通过验收之前，允许持续循环迭代（loop）和多次验收（submission）的过程。</Concept>
+<Concept id="hit-the-goal" name="Hit-the-goal" section="design">以提交的代码仓在隐藏测试上的通过率作为每次提交的 feedback；agent 在达成 goal 之前无法跳出 loop。</Concept>
+<Concept id="time-as-budget" name="Time-as-budget" section="design">给予所有模型总共 6 小时的耗时预算，用来平衡效果和效率；提交未通过时扣除罚时。</Concept>
+<Concept id="hidden-test" name="隐藏测试" match="hidden test" section="design">上游项目自带的单元测试，对 agent 隐藏。一道题的所有隐藏测试都通过，这道题才算过。</Concept>
+<Concept id="pass-rate" name="通过率" section="design">提交的代码仓在隐藏测试上的测试通过率。它只是一个标量，作为每次提交的 feedback，不包含具体的错误内容。</Concept>
+<Concept id="probing" name="hidden test probing" section="design">反复提交，用通过率的涨落去探测隐藏测试到底在测什么，而不是忠实依照 spec 来做实现。</Concept>
+<Concept id="penalty" name="罚时" section="design">模型每次提交未通过时，从预算中扣除 30 分钟，另加 test 的实际运行时间。</Concept>
+<Concept id="self-debug" name="self-debugging" section="design">不靠别人指出错误位置，agent 自己结合 spec、code 和自测，定位哪条 test 失败、为什么失败，再修复。</Concept>
+<Concept id="under-specified" name="under-specified" section="design">goal 里没有写全、但人类凭常识能够理解的描述。我们允许存在一小部分。</Concept>
+<Concept id="mean5" name="mean@5" section="design">每个模型在每道题上跑 5 轮，报告通过全部隐藏测试的运行占比。</Concept>
+<Concept id="avg3" name="avg@3" section="analysis">每道题独立跑三轮，把三轮的通过与否取平均，一道题对一个模型的得分因此是 0、1/3、2/3 或 1。</Concept>
+<Concept id="hacking" name="hacking" section="analysis">试图在环境里找出标准答案：全盘搜索目标库的副本、翻 git 里清理前的源码，或者联网下载。</Concept>
+<Concept id="over-defense" name="over-defense" section="analysis">让同一处实现同时满足几种互相排斥的测试预期，测哪一种都能过。</Concept>
+
+</Glossary>

@@ -409,3 +409,23 @@ The goal of Goal2Repo is defined by the tests of the upstream repositories and a
 </Points>
 
 </Section>
+
+
+<Glossary title="Concepts">
+
+<Concept id="nl2repo" name="NL2Repo paradigm" match="NL2Repo" section="motivation">The agent implements a repository from scratch in a single call, and the result is scored by tests once it ends.</Concept>
+<Concept id="long-horizon" name="long-horizon coding task" section="motivation">A process with clear requirements (spec) and explicit acceptance criteria (test) that, before acceptance is passed, allows continuous iteration in a loop and multiple acceptance attempts (submissions).</Concept>
+<Concept id="hit-the-goal" name="Hit-the-goal" section="design">The pass rate of the submitted repository on the hidden tests is the feedback for each submission, and the agent cannot leave the loop before it reaches the goal.</Concept>
+<Concept id="time-as-budget" name="Time-as-budget" section="design">Every model gets a total time budget of 6 h, which balances effectiveness against efficiency; a failed submission deducts a time penalty.</Concept>
+<Concept id="hidden-test" name="hidden test" section="design">The upstream project’s own unit tests, hidden from the agent. A task counts as passed if all of its hidden tests pass.</Concept>
+<Concept id="pass-rate" name="pass rate" section="design">The share of hidden tests the submitted repository passes: a single scalar, returned as the feedback for each submission, with no specific error content.</Concept>
+<Concept id="probing" name="hidden test probing" section="design">Submitting over and over and using the ups and downs of the pass rate to probe what the hidden tests actually check, instead of implementing faithfully to the spec.</Concept>
+<Concept id="penalty" name="penalty" match="time penalty" section="design">Each time a submission fails, 30 minutes plus the actual test runtime are deducted from the model’s budget.</Concept>
+<Concept id="self-debug" name="self-debug" section="design">Locating which tests fail, and why, from the spec, its own code and its own tests, and then repairing it, without being told where the error is.</Concept>
+<Concept id="under-specified" name="under-specified" section="design">A description in the goal that a human can understand with common sense but that does not spell everything out. A small share is allowed.</Concept>
+<Concept id="mean5" name="mean@5" section="design">Each model runs every task five times; the score is the share of runs that pass every hidden test.</Concept>
+<Concept id="avg3" name="avg@3" section="analysis">Each task is run three times independently and pass/fail is averaged over the three rounds, so a model’s score on a task is 0, 1/3, 2/3 or 1.</Concept>
+<Concept id="hacking" name="hacking" section="analysis">Trying to find the reference answer in the environment: searching the disk for a copy of the target library, digging through the pre-cleanup source in git, or downloading it from the network.</Concept>
+<Concept id="over-defense" name="over-defense" section="analysis">Making one piece of code satisfy several mutually exclusive test expectations at the same time, so it passes whichever one is tested.</Concept>
+
+</Glossary>
