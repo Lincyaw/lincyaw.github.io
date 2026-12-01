@@ -10,7 +10,8 @@ let helpCount = 0
  *   static copy   { en, zh }, each with steps, narration, prev, next, restart, stage, help, helpLines
  *   static focus  per step, the indices of the blocks to highlight
  *   static shown  per block, the step at which it first appears
- *   board(t)      markup of the blocks; mark each with class "step-block" and data-block="<index>"
+ *   board(t)      markup of the blocks; mark each with data-block="<index>" (class "step-block" gives the tagged
+ *                 dashed look; a figure may style its blocks its own way)
  *   apply(t, s)   update the board for step s
  */
 export class StepDemo extends HTMLElement {
@@ -78,7 +79,7 @@ export class StepDemo extends HTMLElement {
     this.querySelector('[data-action="next"]').textContent = s === this.last ? `↺ ${t.restart}` : `${t.next} →`
     // A block is hidden until its step, highlighted while it matters, and plain afterwards.
     const { focus, shown } = this.constructor
-    this.querySelectorAll('.step-block[data-block]').forEach(block => {
+    this.querySelectorAll('[data-block]').forEach(block => {
       const i = Number(block.dataset.block)
       block.classList.toggle('is-off', s < shown[i])
       block.classList.toggle('is-focus', focus[s].includes(i))

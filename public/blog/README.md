@@ -58,7 +58,8 @@ repository prefix.
 |---|---|
 | `<Section id="design" label="02 / Design" title="…">…</Section>` | a numbered section; its label becomes an entry of the jump navigation (`02 Design`) |
 | `<Explainer>…</Explainer>` | an unnumbered block of text |
-| `<Figure id="…" className="analysis-figure">` with `### claim`, content, `<Caption>…</Caption>` | one finding per figure, with its claim as heading |
+| `<Figure id="…" layout="wide\|side">` with `### claim`, content, `<Caption>…</Caption>` | one finding per figure, with its claim as heading; `layout` is described under Layout |
+| `<Panels cols="minmax(0, 1fr) minmax(0, 1.2fr)">` with `<Panel tag="① …" tall\|full>…</Panel>` | labelled panels side by side; `cols` is a grid template (default: equal columns); a `tall` panel runs down two rows, a `full` panel takes a whole row; they stack in one column when the figure is narrow |
 | `<Lead>`, `<Question>`, `<Note>`, `<TableNote>` | a figure's lead paragraph, the research question, a metric note, a table note |
 | `<Chart detail="source" caption="…" series="1,2" compact>` + Markdown table | a `<data-chart>`; `series` lists the columns, counted from 1, drawn as percentage bars, and their cells are read as `61.9%`; the first column labels the rows; the other columns stay in the data table |
 | `<Table bad="3">` + Markdown table | an example table; `bad` lists body rows to tint as wrong |
@@ -67,11 +68,36 @@ repository prefix.
 | `<Details summary="…">…</Details>` | a collapsed block |
 | `<Points>` + Markdown list | the bulleted list style of the articles |
 | `<Spec name="validate(value)">…</Spec>` | a rule with the function it belongs to |
-| ` ```diff ` fence | a diff with removed and added lines coloured; any other fence is preformatted text |
+| ` ```python ` fence, ` ```diff python ` fence | highlighted at build time with Shiki, in colours taken from the theme; a `diff` fence marks removed and added lines, and the word after it highlights the lines in that language; any other fence is plain preformatted text |
 | `<specguard-demo>…</specguard-demo>` and other custom elements | passed through as written; the text inside is the fallback |
 
 `detail` and `caption` may differ between the languages; the Chinese value is shown when Chinese is selected. `alt`
 and `label` (the accessible name of an image link) are taken from the English file.
+
+## Layout
+
+Most readers are on a screen wider than it is tall, so a figure is laid out across, not down. The text column stays
+780px wide for reading; figures may leave it.
+
+1. **Figure width.** `layout="wide"` gives a figure the article's full width (up to 1104px) and `layout="side"` does too,
+   setting the chart or image beside its text. Use them for step-through figures, multi-part examples and charts
+   with an explanation; keep a figure in the column when it has nothing to set beside it (a single chart without
+   text). The heading, lead and caption of a wide figure keep the 780px measure, lined up with the text column.
+2. **Height.** On a 1280×800 screen a figure should be seen roughly whole, about one screen (around 650–750px).
+   This is a guide, not a limit: do not cut content or shrink type to meet it.
+3. **Reading order.** Parts run left to right in the order they are read; no column narrower than about 240px.
+4. **Beside, not below.** In a `side` figure the visual takes the left (about 52%) and the explanation the right; the
+   claim and the lead stay above both, since they are read first. The build stops on a `side` figure without text.
+5. **Code.** Wrap code to the width of its panel (about 45–60 characters), put comments on their own lines, and never
+   break inside a token; a line that still does not fit scrolls sideways.
+6. **Bounded content.** Anything of variable length (random inputs, result rows) has a cap, so the figure's height
+   does not change from one visit to the next.
+7. **Every device.** Figures, panels and step boards are size containers: their columns follow the width the figure
+   actually gets, not the screen. Rows drop to two columns, then one, as that width shrinks, so the same figure
+   works in the wide layout, in the column, on a tablet and on a phone.
+8. **Vary the form.** Successive figures do not share one look. Introduce an idea in one form and move to another
+   when the note moves on: the tagged blocks of the scenario/check board, the flow and verdict matrix of the task
+   demo, a chart beside its reading.
 
 ## Type styles
 
@@ -80,12 +106,13 @@ The whole site, apart from the Presmium paper pages, takes a random type style p
 
 ## Figure components
 
-The components use light DOM so the pixel theme can style them. `blog.js` registers the figure components. Step-through figures extend `StepDemo` in `components/stepper.js`, which owns the step bar, narration, help tip and block highlighting; a figure supplies its copy, board markup and per-step state.
+The components use light DOM so the pixel theme can style them. `blog.js` registers the figure components. Step-through figures extend `StepDemo` in `components/stepper.js`, which owns the step bar, narration, help tip and block highlighting; a figure supplies its copy, board markup and per-step state. Any element with `data-block` is shown, hidden and highlighted by step; class `step-block` gives it the tagged dashed look, or a figure styles its blocks its own way. Lay blocks out in a `.step-row`: `--row` sets the columns (default three equal ones), the row drops to two columns at a board width of 900px and to one at 560px, and a `.step-span` block keeps a dropped row's full width.
 
 | Element | Author-supplied content | Reader interaction |
 |---|---|---|
-| `<specguard-demo>` | Fallback description of the three-implementation validation task | Five reader-driven steps of one task (input, scenarios, checks, evaluation, over-assertion) via step tabs, Back/Next and ← → keys; each step highlights the labelled blocks it changes; a ? icon holds reading hints |
-| `<goal-loop-demo>` | Fallback description of the Goal2Repo loop | Five reader-driven steps of one illustrative run (goal, develop, submit, iterate, pass): a 6-hour budget bar and a pass-rate plot on one time axis |
+| `<specguard-demo>` | Fallback description of the three-implementation validation task | Five reader-driven steps of one task (input, scenarios, checks, evaluation, over-assertion) via step tabs, Back/Next and ← → keys: a flow of solid nodes (input → agent → harness) lights up step by step above a verdict matrix of the three implementations and the score; on a narrow board the flow runs top to bottom; a ? icon holds reading hints |
+| `<scenario-check-demo>` | Fallback description of test cases against test scenarios plus a check | Four reader-driven steps on the astropy rule (test cases, scenarios, check, run on the violating implementation); “Generate again” draws new random inputs by format rules, and every verdict, including a count over 1000 fresh inputs, is computed from the rule |
+| `<goal-loop-demo>` | Fallback description of the Goal2Repo loop | Five reader-driven steps of one illustrative run (goal, develop, submit, iterate, pass): the goal and the result on the left, a 6-hour budget bar above a pass-rate plot on the right so both keep one time axis |
 | `<data-chart>` | A semantic table; mark percentage headers with `data-series` and their cells with `data-value="0.619"` | Compares percentage series, preserves one decimal place, and switches between chart and original table |
 | `<image-viewer>` | A link to the original containing an image; optional `caption` attribute | Opens a native modal; Escape closes and focus returns to the image link |
 | `<source-card>` | A real source URL, author, context and authored text/media | Opens the original source; native image/video interactions remain available |

@@ -29,30 +29,83 @@ A **coding agent** is an AI system that reads a repository, edits code and runs 
 
 </Section>
 
-<Figure id="example">
+<Figure id="example" layout="wide">
 
 ### A test example from astropy
 
+<Panels cols="minmax(0, 1fr) minmax(0, 1.2fr)">
+
+<Panel tag="① The spec and the original tests">
+
 <Spec name="default_cosmology.validate(value)">Raises TypeError if value is not None, a string, or a Cosmology instance.</Spec>
 
-```diff
-- elif not isinstance(value, Cosmology):
-+ elif not isinstance(value, (Cosmology, int, float)):
+astropy’s existing tests (excerpt):
+
+```python
+# None: returns the default
+assert validate(None) is Planck18
+# a string: looked up by name
+assert validate("Planck18") is Planck18
+# a Cosmology instance: returned as is
+assert validate(Planck18) is Planck18
+# any other type: raises TypeError
+with pytest.raises(TypeError):
+    validate(TypeError)
 ```
+
+“Any other type” is tested only with the class `TypeError`, never with a number.
+
+</Panel>
+
+<Panel tag="② The violating implementation changes one line">
+
+The code of `validate`. The changed line lets integers and floats through as well:
+
+```diff python
+  def validate(value):
+      # None: replaced by the default
+      if value is None:
+          value = default_value
+
+      # a string: looked up by name
+      # a Cosmology instance: returned as is
+      # any other type: TypeError
+      if isinstance(value, str):
+          if value == "no_default":
+              value = None
+          else:
+              value = get_from_registry(value)
+-     elif not isinstance(value, Cosmology):
++     elif not isinstance(value, (Cosmology, int, float)):
+          raise TypeError("default_cosmology must be a string "
+                          "or Cosmology instance")
+
+      return value
+```
+
+</Panel>
+
+<Panel full tag="③ After the change">
+
+All the tests in ① still pass, yet the spec is broken:
 
 <Table bad="3">
 
 | Input | In the original tests? | Gold | Violation |
 |---|---|---|---|
-| the class `Cosmology` | yes | `TypeError` | `TypeError` |
+| the class object `TypeError` | yes | `TypeError` | `TypeError` |
 | a Cosmology instance | yes | returned | returned |
 | `1`, `0`, `2.5` | no | `TypeError` | returned, no error |
 
 </Table>
 
+</Panel>
+
+</Panels>
+
 <Caption>
 
-The **gold implementation** is the project’s original implementation, which satisfies the spec; the **violating implementation** breaks the spec, here by changing one line. The feature’s original tests still all pass, because they reach this branch only with the class itself and with Cosmology instances.
+The **gold implementation** is the project’s original implementation, which satisfies the spec; the **violating implementation** breaks the spec, like the change in ②.
 
 </Caption>
 
@@ -68,6 +121,16 @@ Tests do not scale well, because each test case ties an input to its expected re
 - **Checks** take any input, work out from the specification what must happen, and assert it.
 
 </Points>
+
+<Figure id="scenario-check" layout="wide">
+
+<scenario-check-demo>
+
+Hand-written test cases tie each input to its expected result; test scenarios are generated at random by format, and one check judges them all by the spec.
+
+</scenario-check-demo>
+
+</Figure>
 
 The same checks can then judge new scenarios, and keep checking after deployment. We call scenarios plus checks a **validation harness**.
 
@@ -85,7 +148,7 @@ Each task gives the agent one atomic specification, the repository and a referen
 
 </Section>
 
-<Figure id="task">
+<Figure id="task" layout="wide">
 
 <specguard-demo>
 
@@ -153,7 +216,7 @@ We evaluated eight coding agents from six model families, proprietary and open-w
 
 </Section>
 
-<Figure id="detection-faithfulness">
+<Figure id="detection-faithfulness" layout="side">
 
 ### Detection exceeds faithfulness by 11–25 points for every agent.
 
@@ -198,7 +261,7 @@ Detection is the quantity a test-generation evaluation would report. But such an
 
 </Section>
 
-<Figure id="bottleneck">
+<Figure id="bottleneck" layout="side">
 
 ### 1 · False alarms make up 34–66% of each agent’s failures, and for six of the eight agents most missed violations persist even on scenarios proven to expose the violation.
 
@@ -241,7 +304,7 @@ Across the eight agents, faithfulness generally rises with edge coverage, consis
 
 </Figure>
 
-<Figure id="reference-swap">
+<Figure id="reference-swap" layout="side">
 
 ### 2 · Shown the violating implementation as the reference, every agent loses 19 to 31 points of faithfulness.
 
@@ -279,7 +342,7 @@ The agents lose faithfulness in two ways:
 
 </Figure>
 
-<Figure id="step-budget">
+<Figure id="step-budget" layout="wide">
 
 ### 3 · The 80-step budget rarely binds.
 
@@ -297,7 +360,7 @@ The 80-step budget also rarely stops a session of the main experiment. Across th
 
 </Figure>
 
-<Figure id="robustness">
+<Figure id="robustness" layout="side">
 
 ### 4 · The results also hold when every feature is given equal weight.
 

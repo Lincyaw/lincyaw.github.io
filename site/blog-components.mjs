@@ -1,4 +1,5 @@
 import { h } from 'hastscript'
+import { createCssVariablesTheme, createHighlighter } from 'shiki'
 
 /*
  * The MDX vocabulary of the blog. MDX runs on the JSX runtime below, which builds hast instead of React elements, so
@@ -123,24 +124,84 @@ function Spec({ name, children }) {
   return h('p', { className: 'example-spec' }, [h('span', { className: 'figure-label' }, name), ...inline(children)])
 }
 
-/** Fenced code: ```diff colours removed and added lines; anything else is shown as preformatted text. */
+// Code colours come from CSS variables (--code-*, set in public/blog/blog.css), so they follow the site's themes.
+const codeTheme = createCssVariablesTheme({ name: 'blog', variablePrefix: '--code-' })
+const highlighter = await createHighlighter({ themes: [codeTheme], langs: ['python'] })
+
+/** The tokens of one line of `language`, or the plain line when the language is not highlighted. */
+function tokens(line, language) {
+  if (!highlighter.getLoadedLanguages().includes(language)) return [line]
+  const [row = []] = highlighter.codeToTokensBase(line, { lang: language, theme: 'blog' })
+  return row.map(token => h('span', { style: `color:${token.color}` }, token.content))
+}
+
+const DIFF = { '-': 'diff-del', '+': 'diff-add' }
+
+/**
+ * Fenced code. ```python is highlighted; ```diff marks removed and added lines, and ```diff python also highlights
+ * them as Python. Any other fence is shown as preformatted text.
+ */
 function pre({ children }) {
   const code = elements(children)[0]
   const language = (code?.properties?.className ?? []).find(name => name.startsWith('language-'))?.slice(9)
   const source = text(code).replace(/\n$/, '')
+  const rows = source.split('\n')
+  // Each line is its own block-level span: merging the languages drops the bare newlines between them.
+  const join = lines => lines.flatMap((line, i) => i ? ['\n', line] : [line])
   if (language === 'diff') {
-    const lines = source.split('\n').map(line => line.startsWith('-') ? h('span', { className: 'diff-del' }, line) : line.startsWith('+') ? h('span', { className: 'diff-add' }, line) : line)
-    return h('pre', { className: 'example-diff' }, [h('code', lines.flatMap((line, i) => i ? ['\n', line] : [line]))])
+    const inner = code.properties.dataMeta?.trim()
+    const lines = rows.map(line => {
+      const mark = line[0] in DIFF ? line[0] : ' '
+      return h('span', { className: ['diff-line', DIFF[mark]].filter(Boolean) }, [h('span', { className: 'diff-mark' }, mark), ...tokens(line.slice(1), inner)])
+    })
+    return h('pre', { className: 'example-diff' }, [h('code', join(lines))])
   }
-  return h('pre', { className: 'article-pre' }, [h('code', source)])
+  return h('pre', { className: 'article-pre' }, [h('code', join(rows.map(line => h('span', { className: 'code-line' }, tokens(line, language)))))])
 }
 
-/** The components for one render; `context` collects what the page shell needs, such as the jump links. */
+/**
+ * A figure. `layout="wide"` leaves the reading column for the article's full width; `layout="side"` does too and puts
+ * the visual (a chart, an image, a pair of images) beside its text, with the claim heading above both.
+ */
+const VISUAL = node => ['data-chart', 'image-viewer'].includes(node.tagName) || node.properties?.className?.includes('figure-pair')
+
+function Figure({ id, className, layout, children }) {
+  const classes = ['article-figure', layout && `figure--${layout}`, className].filter(Boolean)
+  if (layout !== 'side') return h('figure', { className: classes, id }, children)
+  const kids = elements(children)
+  // The claim and the lead are read before the figure, so they stay above it in the reading column.
+  const isHead = node => isElement(node, 'h3') || node.properties?.className?.includes('figure-lead')
+  const head = kids.filter(isHead)
+  const visual = kids.filter(node => !isHead(node) && VISUAL(node))
+  const text = kids.filter(node => !isHead(node) && !VISUAL(node))
+  if (!visual.length || !text.length) throw new Error('<Figure layout="side"> needs a chart or an image, and text to set beside it')
+  return h('figure', { className: classes, id }, [
+    ...head,
+    h('div', { className: 'figure-side' }, [h('div', { className: 'figure-side__visual' }, visual), h('div', { className: 'figure-side__text' }, text)]),
+  ])
+}
+
+/**
+ * Labelled panels side by side, in the look of the step-through figures. `cols` is a grid template (default: equal
+ * columns, one per panel); a `tall` panel runs down two rows and a `full` panel takes a whole row. Panels stack when
+ * the figure is narrow.
+ */
+function Panels({ cols, children }) {
+  const panels = elements(children)
+  return h('div', { className: 'panels', style: `--panel-cols:${cols ?? `repeat(${panels.length}, minmax(0, 1fr))`}` }, panels)
+}
+
+function Panel({ tag, tall, full, children }) {
+  return h('section', { className: ['panel', tall && 'panel--tall', full && 'panel--full'].filter(Boolean) }, [h('span', { className: 'panel-tag' }, tag), ...children])
+}
+
 export function components(context) {
   return {
     Section: props => Section(props, context),
     Explainer: ({ children }) => h('section', { className: 'article-explainer' }, children),
-    Figure: ({ id, className, children }) => h('figure', { className: ['article-figure', className].filter(Boolean), id }, children),
+    Figure,
+    Panels,
+    Panel,
     Lead: classed('p', 'figure-lead'),
     Caption: ({ children }) => h('figcaption', elements(children).some(child => isElement(child, 'p')) ? children : [h('p', children)]),
     Question: classed('p', 'article-question'),

@@ -69,19 +69,20 @@ export class GoalLoopDemo extends StepDemo {
 
   board(t) {
     const ticks = Array.from({ length: BUDGET + 1 }, (_, h) => `<span style="left:${pct(h)}">${h} h</span>`).join('')
-    return `<section class="step-block gl-goal" data-block="0">
+    return `<div class="step-row gl-board">
+      <section class="step-block gl-goal" data-block="0">
         <span class="step-tag">${t.tags[0]}</span>
         <p><span class="step-key">${t.spec}</span> <code>${escapeHtml(t.specTree)}</code> <span class="step-sub">${t.specSize}</span></p>
         <p><span class="step-key">${t.repo}</span> ${escapeHtml(t.repoText)}</p>
         <p><span class="step-key">${t.tests}</span> ${escapeHtml(t.testsText)}</p>
       </section>
-      <section class="step-block" data-block="1">
+      <section class="step-block gl-bar-block" data-block="1">
         <span class="step-tag">${t.tags[1]}</span><span class="gl-left" data-left></span>
         <div class="gl-bar">${SEGMENTS.map((seg, i) => `<span class="gl-seg" data-kind="${seg.kind}" data-seg="${i}" style="left:${pct(seg.from)};width:${pct(seg.to - seg.from)}"></span>`).join('')}</div>
         <div class="gl-ticks">${ticks}</div>
         <p class="gl-legend">${Object.entries(t.legend).map(([kind, label]) => `<span data-kind="${kind}">${escapeHtml(label)}</span>`).join('')}</p>
       </section>
-      <section class="step-block" data-block="2">
+      <section class="step-block gl-plot-block" data-block="2">
         <span class="step-tag">${t.tags[2]}</span>
         <div class="gl-plot" role="img" aria-label="${escapeHtml(t.rate)}">
           <span class="gl-axis">${t.rate}</span>
@@ -94,7 +95,8 @@ export class GoalLoopDemo extends StepDemo {
         <span class="step-tag">${t.tags[3]}</span>
         <p><strong>${t.passed}</strong> <span class="step-sub">${t.passedNote(SUBMISSIONS.at(-1).t)}</span></p>
         <p class="step-sub">${t.score}</p>
-      </section>`
+      </section>
+    </div>`
   }
 
   apply(t, s) {

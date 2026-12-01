@@ -1,5 +1,6 @@
 import { applyAppearance, bindChrome, siteHeader, siteFooter } from '../site/chrome.js'
 import './components/specguard-demo.js'
+import './components/scenario-check-demo.js'
 import './components/goal-loop-demo.js'
 import './components/chart.js'
 import './components/image.js'

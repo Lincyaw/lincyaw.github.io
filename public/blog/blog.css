@@ -1,12 +1,15 @@
 @import url('../site/chrome.css');
 @import url('./components/stepper.css');
 @import url('./components/specguard-demo.css');
+@import url('./components/scenario-check-demo.css');
 @import url('./components/goal-loop-demo.css');
 
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }
 html[data-lang='en'] [lang='zh'], html[data-lang='zh'] [lang='en'] { display: none !important; }
 [hidden] { display: none !important; }
 body { --signal: var(--px-agents); --signal-soft: var(--px-agents-soft); --error: var(--px-incident); --error-soft: var(--px-incident-soft); }
+/* Syntax colours for highlighted code (site/blog-components.mjs), drawn from the theme so they follow day/night and type styles. */
+body { --code-foreground: var(--ink); --code-token-keyword: var(--accent); --code-token-function: var(--ink); --code-token-constant: var(--accent); --code-token-parameter: var(--ink); --code-token-string: var(--signal); --code-token-string-expression: var(--signal); --code-token-comment: var(--muted); --code-token-punctuation: var(--muted); --code-token-link: var(--accent); }
 button { cursor: pointer; }
 main { display: block; }
 h1, h2, h3, p, figure { margin: 0; }
@@ -66,6 +69,31 @@ a { text-underline-offset: .25em; }
 .concept-list dt { color: var(--ink); font-weight: 500; }
 .concept-list dd { margin: 0; }
 .article-figure { margin-bottom: 52px; scroll-margin-top: 100px; }
+/* A wide figure leaves the reading column for the article's full width (the shell's 1160px less its padding). */
+/*
+ * Wide-screen layout; the rules are in README.md under "Layout". Text stays in the 780px column; a wide or side
+ * figure takes the article's full width (the shell's 1160px less its padding), never narrower than the column.
+ * Figures are size containers, so their panels pick a column count from the width they actually get.
+ */
+.article-figure { container: figure / inline-size; }
+.figure--wide, .figure--side { --wide: max(100%, min(1104px, calc(100vw - 56px))); width: var(--wide); margin-left: calc((100% - var(--wide)) / 2); }
+/* Words inside a wide figure keep the reading measure and line up with the text column above and below. */
+:is(.figure--wide, .figure--side) > :is(h3, .figure-lead, figcaption) { max-width: 780px; margin-left: auto; margin-right: auto; }
+.figure-side { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.figure-side__text > figcaption { margin-top: 0; }
+@container figure (max-width: 760px) { .figure-side { grid-template-columns: minmax(0, 1fr); gap: 0; } .figure-side__text > figcaption { margin-top: 17px; } }
+
+/* Labelled panels of a static figure, in the look of the step-through figures' blocks. */
+.panels { display: grid; grid-template-columns: var(--panel-cols); gap: 10px; align-items: stretch; }
+.panel { position: relative; min-width: 0; padding: 26px 14px 12px; border: 1px solid var(--line); background: var(--surface); }
+.panel--tall { grid-row: span 2; }
+.panel--full { grid-column: 1 / -1; }
+.panel-tag { position: absolute; top: -1px; left: -1px; padding: 1px 8px; background: var(--ink); color: var(--bg); font: .6875rem/1.5 var(--mono); }
+.panel > p { margin-top: 10px; font-size: .875rem; line-height: 1.55; }
+.panel > :is(p, .example-spec, .article-pre, .example-diff, .example-table):first-of-type { margin-top: 0; }
+.panel .article-pre, .panel .example-diff { white-space: pre; overflow-x: auto; overflow-wrap: normal; line-height: 1.45; }
+.panel .example-table th, .panel .example-table td { padding: 6px; }
+@container figure (max-width: 720px) { .panels { grid-template-columns: minmax(0, 1fr); } .panel--tall { grid-row: auto; } }
 .article-figure h2 { font-size: clamp(1.4rem, 2.5vw, 1.75rem); line-height: 1.22; font-weight: 600; letter-spacing: -.02em; margin-bottom: 20px; }
 .article-figure figcaption { font-size: 1rem; line-height: 1.65; color: var(--muted); margin-top: 17px; }
 .article-figure figcaption strong { font-weight: 500; color: var(--ink); }
@@ -80,8 +108,12 @@ a { text-underline-offset: .25em; }
 .example-spec { padding: 10px 14px; border-left: 3px solid var(--signal); background: var(--tint); font-size: .9375rem; line-height: 1.5; }
 .example-spec .figure-label { display: block; }
 .example-diff { margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--line); font: .8125rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.diff-del { color: var(--muted); }
-.diff-add { color: var(--error); font-weight: 600; }
+.code-line, .diff-line { display: block; min-height: 1.6em; }
+.diff-mark { display: inline-block; width: 1.5ch; color: var(--muted); user-select: none; }
+.diff-del { opacity: .55; text-decoration: line-through; }
+.diff-add { background: var(--error-soft); }
+.diff-add .diff-mark { color: var(--error); font-weight: 600; }
+.article-figure > p { margin: 18px 0 10px; }
 .example-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: .875rem; }
 .example-table th, .example-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
 .example-table th { color: var(--muted); font-weight: 500; font-size: .8125rem; }
@@ -172,6 +204,11 @@ body.image-open { overflow: hidden; }
 .article-explainer > h3:not(:first-child) { margin-top: 28px; }
 .article-explainer > table + p { margin-top: 14px; }
 data-chart[compact] .chart-row { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
+/* A chart beside its text is narrower: tighter rows, a wider label column, smaller labels. */
+.figure-side data-chart .chart-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr); gap: 12px; min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+.figure-side data-chart .chart-row__series { gap: 3px; }
+.figure-side data-chart .chart-row__track { height: 9px; }
+.figure-side data-chart .chart-row__label { font-size: .75rem; }
 data-chart[compact] .data-chart__plot { gap: 0; }
 .article-explainer > p.table-note { margin-top: 6px; font-size: .8125rem; }
 .analysis-figure { margin-top: 18px; }

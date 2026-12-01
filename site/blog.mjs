@@ -27,6 +27,12 @@ const WORDS = {
 // Attributes that may differ between the languages: the Chinese value goes to `<name>-zh`, or is dropped.
 const TRANSLATED = { detail: 'detail-zh', caption: 'caption-zh', ariaLabel: null, alt: null }
 
+// Fenced code keeps the words after its language (```diff python) as data-meta, which MDX would otherwise drop.
+const rehypeCodeMeta = () => function keep(node) {
+  if (node.tagName === 'code' && node.data?.meta) node.properties.dataMeta = node.data.meta
+  node.children?.forEach(keep)
+}
+
 function frontmatter(source) {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(source)
   return match ? { data: parseYaml(match[1]) ?? {}, body: source.slice(match[0].length) } : { data: {}, body: source }
@@ -35,7 +41,7 @@ function frontmatter(source) {
 async function render(file) {
   const { data, body } = frontmatter(readFileSync(file, 'utf8'))
   const context = { jumps: [] }
-  const { default: Content } = await evaluate(body, { ...runtime, remarkPlugins: [remarkGfm], baseUrl: new URL(`file://${file}`) })
+  const { default: Content } = await evaluate(body, { ...runtime, remarkPlugins: [remarkGfm], rehypePlugins: [rehypeCodeMeta], baseUrl: new URL(`file://${file}`) })
   return { data, context, body: [Content({ components: runtime.components(context) })].flat(Infinity) }
 }
 

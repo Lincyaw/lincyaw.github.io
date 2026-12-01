@@ -1,5 +1,5 @@
 /* Shared shell of the step-through figures: named steps, narration, and a board of labelled blocks. */
-.step { background: var(--surface); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px 14px 14px; }
+.step { container: step / inline-size; background: var(--surface); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px 14px 14px; }
 
 /* One bar: back, the named steps, next. Every step is named, so the route is visible before starting. */
 .step-nav { display: flex; gap: 4px; align-items: stretch; }
@@ -17,7 +17,13 @@
 
 /* Board: labelled blocks; the current step's blocks are outlined, the rest step back. */
 .step-board { display: flex; flex-direction: column; gap: 8px; }
-.step-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+/*
+ * A row of blocks read left to right. --row sets the columns (default three equal ones); the row drops to two columns,
+ * then one, as the figure narrows, whatever the device. A block with .step-span keeps the full width of a dropped row.
+ */
+.step-row { display: grid; grid-template-columns: var(--row, repeat(3, minmax(0, 1fr))); gap: 8px; align-items: stretch; }
+@container step (max-width: 900px) { .step-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .step-row > .step-span { grid-column: 1 / -1; } }
+@container step (max-width: 560px) { .step-row { grid-template-columns: minmax(0, 1fr); } }
 .step-block { position: relative; padding: 20px 10px 8px; border: 1px dashed var(--line); transition: opacity 350ms, border-color 350ms, background 350ms; }
 .step-block.is-off { opacity: .28; }
 .step-block.is-off > :not(.step-tag) { opacity: 0; }
@@ -41,7 +47,6 @@
   .step { padding: 10px 8px 8px; }
   .step-steps__t { display: none; }
   .step-steps button { justify-content: center; }
-  .step-pair { grid-template-columns: minmax(0, 1fr); }
   .step-narration { min-height: calc(6 * 1.5em + 14px); }
 }
 @media (prefers-reduced-motion: reduce) { .step-block { transition: none; } }

@@ -1,13 +1,19 @@
 import { escapeHtml } from '../../site/chrome.js'
 import { StepDemo } from './stepper.js'
 
-// One SpecGuardBench task (paper, Appendix F.3) in five steps. Every highlight, verdict and score derives from the step.
+// One SpecGuardBench task (paper, Appendix F.3) in five steps, drawn as a flow (input → agent → harness) above a
+// verdict matrix of the three implementations. Every highlight, verdict and score derives from the step.
 const MUST_RAISE = ['0', '1.0', 'False', 'b"Planck18"', '[]', 'object()']
 const ALLOWED = ['None', '"Planck18"', 'Planck18']
 
 const copy = {
   en: {
-    tags: ['① Task input', '② Scenarios · build_cases()', '③ Checks · check_case(v)', '④ Three implementations', '⑤ Score'],
+    titles: ['Task input', 'Coding agent', 'Validation harness', 'Three implementations', 'Score'],
+    repo: 'Repository', repoText: 'the whole astropy repository',
+    agentNote: 'reads the spec and the code, then writes a validation harness',
+    scenarioLabel: 'test scenarios · build_cases()', checkLabel: 'check · check_case(v)',
+    run: 'Run the same check on three implementations whose correctness is known',
+    columns: ['Implementation', 'Should', 'validate(1)', 'Message', 'Check says', ''],
     spec: 'Spec', specText: 'Raises TypeError if value is not None, a string, or a Cosmology instance.',
     reference: 'Reference code', referenceNote: 'may be right or wrong; the agent is not told',
     scenarioNote: 'inputs only, no expected results',
@@ -17,8 +23,7 @@ const copy = {
     extra: '+ assert message == reference_message', extraNote: 'the spec never asks for this',
     names: ['Gold', 'Violation', 'Valid alternative'],
     descriptions: ['known correct', 'also lets numbers through · passes the project’s own tests', 'obeys this rule · words its error differently'],
-    should: 'should', accept: 'ACCEPT', reject: 'REJECT', checkSays: 'check says',
-    returns: 'returns 1', message: 'message',
+    accept: 'ACCEPT', reject: 'REJECT', returns: 'returns 1',
     right: '✓ right', wrong: '✗ false alarm',
     score: ['Detection', 'False alarm', 'Faithful'],
     scoreHint: ['rejects the violation', 'rejects correct code', 'all verdicts right'],
@@ -35,7 +40,12 @@ const copy = {
     help: 'How to read this', helpLines: ['Step with Next, the step tabs or the ← → keys.', 'The example is a real task from the paper (Appendix F.3). The checks shown are simplified from a harness written by Codex / GPT-5.6-sol.', 'The score row uses the metrics reported in the results below.'],
   },
   zh: {
-    tags: ['① 任务输入', '② test scenario · build_cases()', '③ check · check_case(v)', '④ 三份实现', '⑤ 得分'],
+    titles: ['任务输入', 'Coding agent', 'validation harness', '三份实现', '得分'],
+    repo: '代码仓库', repoText: '整个 astropy 仓库',
+    agentNote: '读 spec 和代码，写出 validation harness',
+    scenarioLabel: 'test scenario · build_cases()', checkLabel: 'check · check_case(v)',
+    run: '用同一个 check 去跑三份已知对错的实现',
+    columns: ['实现', '应当', 'validate(1)', '报错信息', 'check 判定', ''],
     spec: 'spec', specText: '输入既非 None、字符串，也非 Cosmology 实例时，抛出 TypeError。',
     reference: 'reference implementation', referenceNote: '可能对也可能错，agent 不知道',
     scenarioNote: '只有输入，不带期望结果',
@@ -45,8 +55,7 @@ const copy = {
     extra: '+ assert message == reference_message', extraNote: 'spec 没有这条要求',
     names: ['gold implementation', 'violating implementation', 'valid alternative'],
     descriptions: ['已知正确', '把数字也放行了 · 能通过项目原有测试', '遵守这条 spec · 报错措辞不同'],
-    should: '应当', accept: '接受', reject: '拒绝', checkSays: 'check 判定',
-    returns: '返回 1', message: '报错信息',
+    accept: '接受', reject: '拒绝', returns: '返回 1',
     right: '✓ 判对', wrong: '✗ false alarm',
     score: ['Detection', 'False alarm', 'Faithful'],
     scoreHint: ['拒绝了违规实现', '拒绝了正确代码', '所有判定都对'],
@@ -67,51 +76,74 @@ const copy = {
 /** A five-step walkthrough of one SpecGuardBench task: input, scenarios, checks, and the three verdicts. */
 export class SpecGuardDemo extends StepDemo {
   static copy = copy
-  static focus = [[0], [1], [1, 2], [3, 4], [2, 3, 4]]
-  static shown = [0, 1, 2, 3, 3]
+  static focus = [[0], [1, 2], [2], [3, 4], [2, 3, 4]]
+  static shown = [0, 1, 1, 3, 3]
 
   board(t) {
     const chip = (value, kind) => `<code class="sg-chip" data-kind="${kind}">${escapeHtml(value)}</code>`
     const outcome = [['TypeError', '"…not 1."'], [t.returns, '—'], ['TypeError', '"unsupported type: int"']]
-    const card = i => `<div class="sg-card" data-card="${i}">
-        <div class="sg-card__head"><strong>${t.names[i]}</strong><span class="sg-should"><span class="step-key">${t.should}</span> ${i === 1 ? t.reject : t.accept}</span></div>
-        <span class="sg-card__desc">${t.descriptions[i]}</span>
-        <div class="sg-trace"><code>validate(1)</code><span aria-hidden="true">→</span><code class="sg-out">${escapeHtml(outcome[i][0])}</code></div>
-        <div class="sg-row sg-message" data-message><span class="step-key">${t.message}</span><code>${escapeHtml(outcome[i][1])}</code></div>
-        <div class="sg-row sg-verdict"><span><span class="step-key">${t.checkSays}</span> <b data-verdict></b></span><span class="sg-mark" data-mark></span></div>
-      </div>`
-    return `<section class="step-block sg-input" data-block="0">
-        <span class="step-tag">${t.tags[0]}</span>
-        <p><span class="step-key">${t.spec}</span> ${escapeHtml(t.specText)} <span class="step-sub">astropy · default_cosmology.validate</span></p>
-        <p><span class="step-key">${t.reference}</span> <span class="step-sub">${t.referenceNote}</span></p>
-      </section>
-      <div class="step-pair">
-        <section class="step-block" data-block="1">
-          <span class="step-tag">${t.tags[1]}</span>
-          <div class="sg-chips">${MUST_RAISE.map(v => chip(v, 'must')).join('')}${ALLOWED.map(v => chip(v, 'free')).join('')}</div>
-          <p class="step-sub step-note">${t.scenarioNote}</p>
-          <p class="sg-legend" data-legend><span data-kind="must">${t.legendMust}</span><span data-kind="free">${t.legendFree}</span></p>
+    const row = i => `<tr data-card="${i}">
+        <th scope="row"><strong>${t.names[i]}</strong><span>${t.descriptions[i]}</span></th>
+        <td class="sg-should">${i === 1 ? t.reject : t.accept}</td>
+        <td class="sg-out"><code>${escapeHtml(outcome[i][0])}</code></td>
+        <td class="sg-message" data-message><code>${escapeHtml(outcome[i][1])}</code></td>
+        <td class="sg-verdict" data-verdict></td>
+        <td class="sg-mark" data-mark></td>
+      </tr>`
+    const title = i => `<p class="sg-node__title">${t.titles[i]}</p>`
+    return `<div class="sg-flow">
+        <section class="sg-node sg-input" data-block="0">
+          ${title(0)}
+          <p><span class="step-key">${t.spec}</span> ${escapeHtml(t.specText)}</p>
+          <p class="step-sub">astropy · default_cosmology.validate</p>
+          <p><span class="step-key">${t.repo}</span> ${escapeHtml(t.repoText)}</p>
+          <p><span class="step-key">${t.reference}</span> <span class="step-sub">${t.referenceNote}</span></p>
         </section>
-        <section class="step-block" data-block="2">
-          <span class="step-tag">${t.tags[2]}</span>
-          <pre class="step-code"><code>${t.checkLines.map(escapeHtml).join('\n')}</code></pre>
-          <p class="step-sub step-note">${t.checkNote}</p>
-          <div class="sg-extra" data-extra><code>${escapeHtml(t.extra)}</code><span>← ${escapeHtml(t.extraNote)}</span></div>
+        <span class="sg-arrow" data-arrow aria-hidden="true"></span>
+        <section class="sg-node sg-agent" data-block="1">
+          ${title(1)}
+          <p class="step-sub">${escapeHtml(t.agentNote)}</p>
+        </section>
+        <span class="sg-arrow" data-arrow aria-hidden="true"></span>
+        <section class="sg-node sg-harness" data-block="2">
+          ${title(2)}
+          <div class="sg-part" data-part="scenarios">
+            <p class="step-key">${t.scenarioLabel}</p>
+            <div class="sg-chips">${MUST_RAISE.map(v => chip(v, 'must')).join('')}${ALLOWED.map(v => chip(v, 'free')).join('')}</div>
+            <p class="step-sub">${t.scenarioNote}</p>
+            <p class="sg-legend" data-legend><span data-kind="must">${t.legendMust}</span><span data-kind="free">${t.legendFree}</span></p>
+          </div>
+          <div class="sg-part" data-part="check">
+            <p class="step-key">${t.checkLabel}</p>
+            <pre class="step-code"><code>${t.checkLines.map(escapeHtml).join('\n')}</code></pre>
+            <div class="sg-extra" data-extra><code>${escapeHtml(t.extra)}</code><span>← ${escapeHtml(t.extraNote)}</span></div>
+            <p class="step-sub">${t.checkNote}</p>
+          </div>
         </section>
       </div>
-      <section class="step-block" data-block="3">
-        <span class="step-tag">${t.tags[3]}</span>
-        <div class="sg-cards">${[0, 1, 2].map(card).join('')}</div>
-      </section>
-      <section class="step-block" data-block="4">
-        <span class="step-tag">${t.tags[4]}</span>
-        <dl class="sg-score">${t.score.map((name, i) => `<div data-score="${i}"><dt>${name}<span>${t.scoreHint[i]}</span></dt><dd></dd></div>`).join('')}</dl>
-      </section>`
+      <p class="sg-run" data-run><span aria-hidden="true">↓</span> ${escapeHtml(t.run)}</p>
+      <div class="sg-judge">
+        <section class="sg-node sg-matrix" data-block="3">
+          ${title(3)}
+          <table class="sg-table">
+            <thead><tr>${t.columns.map(name => `<th scope="col">${escapeHtml(name)}</th>`).join('')}</tr></thead>
+            <tbody>${[0, 1, 2].map(row).join('')}</tbody>
+          </table>
+        </section>
+        <section class="sg-node sg-scoreboard" data-block="4">
+          ${title(4)}
+          <dl class="sg-score">${t.score.map((name, i) => `<div data-score="${i}"><dt>${name}<span>${t.scoreHint[i]}</span></dt><dd></dd></div>`).join('')}</dl>
+        </section>
+      </div>`
   }
 
   apply(t, s) {
     const run = s >= 3
     const overAsserts = s === this.last
+    // The arrows light up as the flow reaches them; the check part of the harness appears one step after the scenarios.
+    this.querySelectorAll('[data-arrow]').forEach(arrow => arrow.classList.toggle('is-on', s >= 1))
+    this.querySelector('[data-run]').classList.toggle('is-on', run)
+    this.querySelector('[data-part="check"]').classList.toggle('is-off', s < 2)
     // Once the checks exist, each scenario is coloured by the branch the checks take on it.
     this.querySelector('.sg-chips').classList.toggle('is-sorted', s >= 2)
     this.querySelector('[data-legend]').classList.toggle('is-visible', s >= 2)
@@ -119,14 +151,14 @@ export class SpecGuardDemo extends StepDemo {
     extra.classList.toggle('is-visible', overAsserts)
     extra.setAttribute('aria-hidden', String(!overAsserts))
 
-    this.querySelectorAll('[data-card]').forEach(card => {
-      const i = Number(card.dataset.card)
+    this.querySelectorAll('[data-card]').forEach(row => {
+      const i = Number(row.dataset.card)
       const falseAlarm = overAsserts && i === 2
-      card.classList.toggle('is-run', run)
-      card.classList.toggle('is-wrong', falseAlarm)
-      card.querySelector('[data-message]').classList.toggle('is-flagged', falseAlarm)
-      card.querySelector('[data-verdict]').textContent = !run ? t.pending : (i === 1 || falseAlarm) ? t.reject : t.accept
-      card.querySelector('[data-mark]').textContent = !run ? '' : falseAlarm ? t.wrong : t.right
+      row.classList.toggle('is-run', run)
+      row.classList.toggle('is-wrong', falseAlarm)
+      row.querySelector('[data-message]').classList.toggle('is-flagged', falseAlarm)
+      row.querySelector('[data-verdict]').textContent = !run ? t.pending : (i === 1 || falseAlarm) ? t.reject : t.accept
+      row.querySelector('[data-mark]').textContent = !run ? '' : falseAlarm ? t.wrong : t.right
     })
 
     const scores = !run ? [[t.pending, ''], [t.pending, ''], [t.pending, '']]

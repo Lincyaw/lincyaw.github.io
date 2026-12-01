@@ -1,4 +1,8 @@
 goal-loop-demo { display: block; min-width: 0; }
+/* The goal and the result on the left; the budget bar above the plot on the right, so both keep one time axis. */
+.gl-board { --row: minmax(0, 1fr) minmax(0, 2.3fr); grid-template-areas: 'goal bar' 'goal plot' 'result plot'; grid-template-rows: auto 1fr auto; }
+.gl-goal { grid-area: goal; } .gl-bar-block { grid-area: bar; } .gl-plot-block { grid-area: plot; } .gl-result { grid-area: result; }
+@container step (max-width: 900px) { .gl-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'goal' 'bar' 'plot' 'result'; grid-template-rows: none; } }
 .gl-goal p { font-size: .8125rem; line-height: 1.5; }
 .gl-goal p + p { margin-top: 3px; }
 .gl-goal .step-key { margin-right: 6px; }

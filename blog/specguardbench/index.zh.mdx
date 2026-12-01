@@ -4,9 +4,9 @@ title: |-
   check 跟着 spec，
   还是跟着实现？
 eyebrow: SpecGuardBench / 代码智能体
-dek: 判断 coding agent 写的代码对不对，主要靠跑测试；但测试通过，不能说明代码满足它的 NL spec（自然语言规格）。要可靠地验证，需要直接刻画 NL spec 的 check，而这些 check 如今也越来越多地交给 agent 来写。它们写得对吗？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。
+dek: 判断 coding agent 写的代码对不对，主要靠跑测试；但测试通过，不能说明代码满足它的 NL spec（自然语言规格）。要可靠地验证，需要直接刻画 NL spec 的检查，而这些检查如今也越来越多地交给 agent 来写。它们写得对吗？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。
 topic: SpecGuardBench · 代码智能体
-summary: 测试通过，不等于符合 spec。SpecGuardBench 用 291 个任务，考 coding agent 能不能写出忠于 spec 的 check。
+summary: 测试通过，不等于符合 spec。SpecGuardBench 用 291 个任务，考 coding agent 能不能写出忠于 spec 的检查。
 links:
   - label: 阅读论文页
     href: ../../papers/specguardbench/
@@ -25,30 +25,83 @@ links:
 
 </Section>
 
-<Figure id="example">
+<Figure id="example" layout="wide">
 
 ### 来自 astropy 的一个测试示例
 
+<Panels cols="minmax(0, 1fr) minmax(0, 1.2fr)">
+
+<Panel tag="① spec 和原有的测试">
+
 <Spec name="default_cosmology.validate(value)">输入既非 None、字符串，也非 Cosmology 实例时，抛出 TypeError。</Spec>
 
-```diff
-- elif not isinstance(value, Cosmology):
-+ elif not isinstance(value, (Cosmology, int, float)):
+astropy 已有的测试（节选）：
+
+```python
+# None：返回默认值
+assert validate(None) is Planck18
+# 字符串：按名字查找
+assert validate("Planck18") is Planck18
+# Cosmology 实例：原样返回
+assert validate(Planck18) is Planck18
+# 其他类型：抛出 TypeError
+with pytest.raises(TypeError):
+    validate(TypeError)
 ```
+
+“其他类型”只测了 `TypeError` 这个类，没有测过数字。
+
+</Panel>
+
+<Panel tag="② violating implementation 只改了一行">
+
+下面是 `validate` 的代码。改动的那一行让整数和浮点数也能通过检查：
+
+```diff python
+  def validate(value):
+      # None：换成默认值
+      if value is None:
+          value = default_value
+
+      # 字符串：按名字查找
+      # Cosmology 实例：原样返回
+      # 其他类型：抛出 TypeError
+      if isinstance(value, str):
+          if value == "no_default":
+              value = None
+          else:
+              value = get_from_registry(value)
+-     elif not isinstance(value, Cosmology):
++     elif not isinstance(value, (Cosmology, int, float)):
+          raise TypeError("default_cosmology must be a string "
+                          "or Cosmology instance")
+
+      return value
+```
+
+</Panel>
+
+<Panel full tag="③ 改动之后">
+
+① 中的测试全部通过，但 spec 已经被违反了：
 
 <Table bad="3">
 
 | 输入 | 原测试覆盖？ | gold implementation | violating implementation |
 |---|---|---|---|
-| 类本身 `Cosmology` | 是 | `TypeError` | `TypeError` |
+| 类对象 `TypeError` | 是 | `TypeError` | `TypeError` |
 | Cosmology 实例 | 是 | 原样返回 | 原样返回 |
 | `1`, `0`, `2.5` | 否 | `TypeError` | 原样返回，不报错 |
 
 </Table>
 
+</Panel>
+
+</Panels>
+
 <Caption>
 
-**gold implementation** 是项目中满足 spec 的原始实现；**violating implementation** 是违反 spec 的实现，这里只改了一行。该功能原有的测试照样全部通过，因为它们只用类本身和 Cosmology 实例走到这个分支。
+**gold implementation** 是项目中满足 spec 的原始实现；**violating implementation** 是违反 spec 的实现，比如 ② 中的改动。
 
 </Caption>
 
@@ -65,23 +118,33 @@ links:
 
 </Points>
 
-同一套 check 就能判新的 test scenario，甚至上线后也能继续运行这些 check。test scenario 加 check，我们称为 **validation harness**（验证程序）。
+<Figure id="scenario-check" layout="wide">
 
-我们称一套 check 是 **faithful**（忠实）的，当且仅当它能发现违反 spec 的实现，又不拒绝 spec 允许的行为。如果断言少了，违规就会遗漏；断言多了，比如直接按照代码细节来写测试用例，就会拒绝正确的代码。
+<scenario-check-demo>
 
-已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，完全按照 **reference implementation**（参考实现：agent 写 check 时能看到的那份实现）写的测试还是会得高分。Verina、CLEVER 等验证类基准让 agent 用预先定义的形式化语言写规格，再交给验证器检查。真实仓库的需求是用自然语言写的，缺乏形式语义，这些基准很难说明 agent 能否对照 spec 验证代码。
+手写的测试用例把每个输入和期望结果绑在一起；test scenario 按格式随机生成输入，由同一个 check 按 spec 判定。
 
-<Question>所以我们的问题是：给定一条 spec，coding agent 能否写出一套 validation harness，使其中的 check 不多也不少，恰好断言 spec 所要求的内容？</Question>
+</scenario-check-demo>
+
+</Figure>
+
+同一套检查就能判新的 test scenario，甚至上线后也能继续运行这些 check。test scenario 加 check，我们称为 **validation harness**（验证程序）。
+
+我们称一套检查是 **faithful**（忠实）的，当且仅当它能发现违反 spec 的实现，又不拒绝 spec 允许的行为。如果断言少了，违规就会遗漏；断言多了，比如直接按照代码细节来写测试用例，就会拒绝正确的代码。
+
+已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，完全按照 **reference implementation**（参考实现：agent 写检查时能看到的那份实现）写的测试还是会得高分。Verina、CLEVER 等验证类基准让 agent 用预先定义的形式化语言写规格，再交给验证器检查。真实仓库的需求是用自然语言写的，缺乏形式语义，这些基准很难说明 agent 能否对照 spec 验证代码。
+
+<Question>所以我们的问题是：给定一条 spec，coding agent 能否写出一套 validation harness，使其中的检查不多也不少，恰好断言 spec 所要求的内容？</Question>
 
 </Explainer>
 
 <Section id="design" label="02 / 设计" title="每个任务一条 atomic spec，用三份实现来考。">
 
-每个任务给 agent 一条 atomic spec（定义见下）、对应的代码仓库和一份 reference implementation。Agent 提交 validation harness 后，我们将其冻结，再用其中的 check 去判定三份已知对错的实现：gold implementation、violating implementation 和 valid alternative（定义见下）。
+每个任务给 agent 一条 atomic spec（定义见下）、对应的代码仓库和一份 reference implementation。Agent 提交 validation harness 后，我们将其冻结，再用其中的检查去判定三份已知对错的实现：gold implementation、violating implementation 和 valid alternative（定义见下）。
 
 </Section>
 
-<Figure id="task">
+<Figure id="task" layout="wide">
 
 <specguard-demo>
 
@@ -149,7 +212,7 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 </Section>
 
-<Figure id="detection-faithfulness">
+<Figure id="detection-faithfulness" layout="side">
 
 ### 每个 agent 的 Detection 都比 Faithfulness 高 11–25 个百分点。
 
@@ -194,7 +257,7 @@ Faithfulness 要求 check 既能检出违规，又不拒绝满足 spec 的实现
 
 </Section>
 
-<Figure id="bottleneck">
+<Figure id="bottleneck" layout="side">
 
 ### 1 · False alarm 占各 agent 失败的 34–66%；八个 agent 中有六个，即使换上已证明能暴露违规的 test scenario，大部分 missed violation 依然存在。
 
@@ -237,7 +300,7 @@ differential witness 能区分 gold implementation 和 violating implementation�
 
 </Figure>
 
-<Figure id="reference-swap">
+<Figure id="reference-swap" layout="side">
 
 ### 2 · 以 violating implementation 作为 reference implementation 时，每个 agent 的 Faithfulness 都下降 19 到 31 个百分点。
 
@@ -275,7 +338,7 @@ Faithfulness 的下降有两种方式：
 
 </Figure>
 
-<Figure id="step-budget">
+<Figure id="step-budget" layout="wide">
 
 ### 3 · 80 步的预算几乎不是限制。
 
@@ -293,7 +356,7 @@ Faithfulness 的下降有两种方式：
 
 </Figure>
 
-<Figure id="robustness">
+<Figure id="robustness" layout="side">
 
 ### 4 · 每个 feature 等权计算时，结果同样成立。
 
