@@ -16,6 +16,16 @@ from `theme/theme.json` and `theme/pixel.css` by both `pnpm serve` and `pnpm bui
 so the site also works under a repository prefix. Use `data-blog-link` on links between blog pages to retain the
 selected language.
 
+## Type styles
+
+`style.js` picks one of five type styles at random: Pixel (the site default), Arcade, Terminal, Editorial and
+Poster. The style is kept in `sessionStorage`, so it holds while the reader moves between blog pages in a tab; a
+reload rolls a different one. A style swaps only the label
+face (`--pixel`, used by the wordmark, eyebrows and footer) and the heading face (`--display`); body text stays
+IBM Plex Sans, and colors keep their meanings. `?style=<name>` pins one, and the "Aa" button beside the language
+switch rolls another. Load `style.js` as a plain script in `<head>`, before `blog.js`, on every blog page. To add a
+style, add its fonts to `styles` in `style.js` and its variables under `html[data-blog-style='<name>']` in `blog.css`.
+
 ## Components
 
 The components use light DOM so the pixel theme can style them. `blog.js` registers the figure components. Step-through figures extend `StepDemo` in `components/stepper.js`, which owns the step bar, narration, help tip and block highlighting; a figure supplies its copy, board markup and per-step state.
