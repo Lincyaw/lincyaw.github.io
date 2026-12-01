@@ -25,13 +25,13 @@ links:
 
 <Section id="motivation" label="01 / Why" title="Passing the tests is not following the spec.">
 
-A **coding agent** is an AI system that reads a repository, edits code and runs commands. Whether its code is correct is mostly judged by running tests: in benchmarks, in everyday development, and as the reward in reinforcement learning with verifiable rewards (RLVR). But a test suite is finite. Code can pass every tested example and still break its **natural-language (NL) specification**, the requirement written in prose that states what it must do, on inputs nobody tested.
+A **coding agent** is an AI system that reads a repository, edits code and runs commands. Whether its code is correct mostly depends on checks by test cases. But a test suite is finite: code can pass every tested example and still break its **NL spec** (natural-language specification: the requirement written in prose that states what the code must do; the spec below) on inputs nobody tested.
 
 </Section>
 
 <Figure id="example">
 
-### One rule from astropy, and a bug its tests miss
+### A test example from astropy
 
 <Spec name="default_cosmology.validate(value)">Raises TypeError if value is not None, a string, or a Cosmology instance.</Spec>
 
@@ -52,7 +52,7 @@ A **coding agent** is an AI system that reads a repository, edits code and runs 
 
 <Caption>
 
-The violating version changes one line. The feature’s original tests still all pass, because they reach this branch only with the class itself and with Cosmology instances.
+The **gold implementation** is the project’s original implementation, which satisfies the spec; the **violating implementation** breaks the spec, here by changing one line. The feature’s original tests still all pass, because they reach this branch only with the class itself and with Cosmology instances.
 
 </Caption>
 
@@ -60,9 +60,20 @@ The violating version changes one line. The feature’s original tests still all
 
 <Explainer>
 
-Adding tests one at a time does not scale, because each test case ties an input to its expected result: every new input needs a new hand-written answer. Validation scales better when the two are split. **Test scenarios** only supply inputs, and more compute can generate more of them. **Checks** take any input, work out from the specification what must happen, and assert it. The same checks can then judge new scenarios, and even real executions after deployment. We call scenarios plus checks a **validation harness**.
+Tests do not scale well, because each test case ties an input to its expected result: every new input needs a new hand-written answer. Validation scales better when the two are split:
 
-Faithful checks must identify violations of the specification without rejecting behavior it permits. Assert too little and violations slip through. Assert too much, for instance by copying details of the code you happened to read, and correct code is rejected. Test-generation benchmarks score whether tests catch bugs, reproduce them or cover more code, so tests that overfit the reference implementation still score well. Verification benchmarks such as Verina and CLEVER have agents write specifications in a predefined formal language and check them with a verifier. Real repositories state their requirements in natural language, which lacks formal semantics, so these benchmarks say little about validating code against NL specifications.
+<Points>
+
+- **Test scenarios** only supply inputs, and more compute can generate more of them;
+- **Checks** take any input, work out from the specification what must happen, and assert it.
+
+</Points>
+
+The same checks can then judge new scenarios, and keep checking after deployment. We call scenarios plus checks a **validation harness**.
+
+We call checks **faithful** when they identify violations of the specification without rejecting behavior it permits. If they assert too little, violations slip through; if they assert too much, for instance by writing checks from the details of the code, correct code is rejected.
+
+Test-generation benchmarks score whether tests catch bugs, reproduce them or cover more code, so tests written entirely from the **reference implementation** (the implementation the agent sees while writing checks) still score well. Verification benchmarks such as Verina and CLEVER have agents write specifications in a predefined formal language and check them with a verifier. Real repositories state their requirements in natural language, which lacks formal semantics, so these benchmarks say little about validating code against NL specifications.
 
 <Question>So we ask: given an NL specification, can a coding agent build a validation harness whose checks assert no more and no less than the specification requires?</Question>
 
@@ -88,20 +99,24 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 ### Where the three implementations come from
 
-We start from 30 feature tasks of FeatureBench, drawn from 13 Python repositories. Each comes with a specification, the gold patch that implements it and its test suite.
+We start from 30 **features** (feature tasks of FeatureBench, also called instances in the paper), drawn from 13 Python repositories. Each comes with a specification, the gold implementation and its test suite.
 
 <Concepts>
 
 <Term name="Atomic specification">An LLM splits each feature specification into requirements that can be broken one at a time, copied verbatim from the original. There are 291; each is one task.</Term>
-<Term name="Violation">The LLM edits the code so that only the target requirement breaks, and writes a differential witness: inputs on which the edit and gold behave differently. A candidate is kept only if it still passes the feature’s original tests, its witness really diverges, and a second LLM from another model family confirms the violation by majority vote.</Term>
+<Term name="Violation">The LLM edits the code so that only the target requirement breaks, and writes a **differential witness**: test scenarios on which the edit and the gold implementation behave differently. A candidate is kept only if it still passes the feature’s original tests, its witness really diverges, and a second LLM from another model family confirms the violation by majority vote.</Term>
 <Term name="Valid alternative">A violation built for a neighbouring requirement whose code overlaps with the target’s. It changes that code yet still satisfies the target requirement, so faithful checks must accept it.</Term>
 <Term name="Human audit">Two authors judged 50 sampled tasks, agreeing on 94.7% of judgments; adjudication confirmed the pipeline on 98% of tasks. During construction, the three samples of the second LLM return different verdicts on 6.9% of the judgments, but on the reviewed sample each sample alone agrees with the adjudicated judgment on 148 to 151 of the 152 judgments, and their majority vote on 151. With Kimi K3 as the second LLM under the same prompts and voting rule, 151 of the 152 judgments stay the same.</Term>
 
 </Concepts>
 
-### What the 291 tasks look like
+### Task distribution
 
-Across the 30 instances, the decomposition and curation pipeline yields 291 atomic specifications, each with at least one valid alternative implementation. Task counts vary considerably across instances, with a median of 7.5 and an interquartile range from 4 to 11 tasks. A Lite Set of 100 specifications is built by random sampling stratified by instance: every instance contributes at least one specification, and the remaining slots are allocated in proportion to each instance’s share of the full set. Open coding of a stratified sample of the specifications and their differential witnesses gave eight types of verification logic, ranging from postconditions on a return value to frame conditions, interaction protocols and relations across executions, each corresponding to a construct of an existing formal verification logic (paper, Appendix A).
+Across the 30 instances, the decomposition and curation pipeline yields 291 atomic specifications, each with at least one valid alternative. These 291 tasks are the **Full Set**. Task counts vary considerably across instances, with a median of 7.5 and an interquartile range from 4 to 11 tasks.
+
+A **Lite Set** of 100 specifications is built by random sampling stratified by instance: every instance contributes at least one specification, and the remaining slots are allocated in proportion to each instance’s share of the full set.
+
+Open coding of a stratified sample of the specifications and their differential witnesses gave eight types of verification logic, ranging from postconditions on a return value to frame conditions, interaction protocols and relations across executions, each corresponding to a construct of an existing formal verification logic (paper, Appendix A).
 
 <Pair>
 
@@ -115,10 +130,10 @@ Across the 30 instances, the decomposition and curation pipeline yields 291 atom
 
 <Concepts className="metric-list">
 
-<Term name="Detection ↑">Share of tasks where the checks reject the violating implementation.</Term>
+<Term name="Detection ↑">Share of tasks where the checks reject the violating implementation. A task where they do not is a **missed violation**.</Term>
 <Term name="False alarm ↓">Share of tasks where the checks reject the gold implementation or a valid alternative.</Term>
 <Term name="Faithfulness ↑">Share of tasks where the checks reject the violation *and* accept every satisfying implementation. The headline metric.</Term>
-<Term name="Edge coverage ↑">Fraction of control-flow edges the scenarios execute in the gold-patch functions implementing the specification, and in the gold-patch functions they call.</Term>
+<Term name="Edge coverage ↑">Fraction of control-flow edges the test scenarios execute in the gold-implementation functions implementing the specification, and in the gold-implementation functions they call.</Term>
 
 </Concepts>
 
@@ -159,7 +174,19 @@ We evaluated eight coding agents from six model families, proprietary and open-w
 
 <Caption>
 
-Faithfulness, which requires both detecting the violation and not rejecting implementations that satisfy the specification, ranges from 42% to 63% of the 291 tasks, so even the most faithful agents fall short on more than a third of them. GPT-5.6-sol, GPT-5.6-terra and GLM-5.3 are significantly more faithful than each of the other five agents, and Claude Opus 5 is significantly more faithful than Claude Sonnet 5. The agents miss the violation on 18% to 43% of the tasks and, sometimes on the same tasks, reject an implementation that satisfies the specification on 15% to 32%. Detection is the quantity a test-generation evaluation would report, and such an evaluation would underestimate the false alarm rate and rank the agents by differences that need not carry over to faithfulness. GPT-5.6-sol detects the violation on eight points more tasks than GLM-5.3 but also raises false alarms on eight points more, so the two agents reach a similar level of faithfulness. Conversely, DeepSeek-V4-Pro detects as often as Claude Opus 5 but raises false alarms on six points more tasks. Kimi K3 detects about as often as GPT-5.6-sol but raises false alarms on nine points more tasks and is eleven points less faithful.
+Faithfulness requires both detecting the violation and not rejecting implementations that satisfy the specification. It ranges from 42% to 63% of the 291 tasks, so even the most faithful agents fall short on more than a third of them. GPT-5.6-sol, GPT-5.6-terra and GLM-5.3 are significantly more faithful than each of the other five agents, and Claude Opus 5 is significantly more faithful than Claude Sonnet 5.
+
+The agents miss the violation on 18% to 43% of the tasks and, sometimes on the same tasks, reject an implementation that satisfies the specification on 15% to 32%.
+
+Detection is the quantity a test-generation evaluation would report. But such an evaluation would underestimate the false alarm rate and rank the agents by differences that need not carry over to faithfulness. For example:
+
+<Points>
+
+- GPT-5.6-sol detects the violation on eight points more tasks than GLM-5.3 but also raises false alarms on eight points more, so the two agents reach a similar level of faithfulness;
+- DeepSeek-V4-Pro detects as often as Claude Opus 5 but raises false alarms on six points more tasks;
+- Kimi K3 detects about as often as GPT-5.6-sol but raises false alarms on nine points more tasks and is eleven points less faithful.
+
+</Points>
 
 </Caption>
 
@@ -179,7 +206,7 @@ Faithfulness, which requires both detecting the violation and not rejecting impl
 
 <Chart detail="291 tasks · paper, Figure 5" caption="Failures that trace back to the checks." series="1,2">
 
-| Agent | False alarms, share of all failures | Missed violations still missed with witness inputs |
+| Agent | False alarms, share of all failures | Missed violations still missed with witness scenarios |
 |---|---|---|
 | Codex / GPT-5.6-sol | 60% | 37% |
 | Codex / GPT-5.6-terra | 44% | 46% |
@@ -194,7 +221,21 @@ Faithfulness, which requires both detecting the violation and not rejecting impl
 
 <Caption>
 
-Since a false alarm rejects an implementation the specification permits, it means the checks assert requirements the specification does not impose. These false alarms account for the gap between detection and faithfulness for every agent. The witness scenarios distinguish the gold implementation from the violating implementation, so a harness that still misses the violation fails to detect it on a scenario known to expose it. Among missed violations, the proportion repaired is about half or more for GPT-5.6-sol, GPT-5.6-terra and GLM-5.3 (48–63%), 40% for Gemini 3.7 Flash, and at most 29% for Kimi K3, Claude Opus 5, DeepSeek-V4-Pro and Claude Sonnet 5. Even counting every missed violation that the replacement cannot test as a failure of the scenarios, the scenarios account for at most 19–46% of each agent’s failures. Across the eight agents, faithfulness generally rises with edge coverage, consistent with checks exercised through more thorough scenario exploration. The exception is Kimi K3, which reaches the highest edge coverage but also raises the most false alarms.
+Since a false alarm rejects an implementation the specification permits, it means the checks assert requirements the specification does not impose. These false alarms account for the gap between detection and faithfulness for every agent.
+
+The witness scenarios distinguish the gold implementation from the violating implementation. If a harness still misses the violation with them, it fails to detect it on a scenario known to expose it. With the witness scenarios, the proportion of missed violations repaired is:
+
+<Points>
+
+- GPT-5.6-sol, GPT-5.6-terra and GLM-5.3: about half or more (48–63%);
+- Gemini 3.7 Flash: 40%;
+- Kimi K3, Claude Opus 5, DeepSeek-V4-Pro and Claude Sonnet 5: at most 29%.
+
+</Points>
+
+Even counting every missed violation that the replacement cannot test as a failure of the scenarios, the scenarios account for at most 19–46% of each agent’s failures.
+
+Across the eight agents, faithfulness generally rises with edge coverage, consistent with checks exercised through more thorough scenario exploration. The exception is Kimi K3, which reaches the highest edge coverage but also raises the most false alarms.
 
 </Caption>
 
@@ -223,7 +264,16 @@ Since a false alarm rejects an implementation the specification permits, it mean
 
 <Caption>
 
-Every agent’s validation harnesses show a clear tendency to mirror the implementation the agent is given, and showing the violating implementation as the reference does not help the agent detect it. Faithfulness falls by 19 to 31 points and detection by 3 to 40 points. False alarms rise from 12–28% to 24–48% of tasks, and most of the increase comes from rejections of the gold implementation, which rise from 0–15% to 12–41%. The agents lose faithfulness in two ways. For Claude Opus 5, Claude Sonnet 5, GLM-5.3, Kimi K3 and Gemini 3.7 Flash, detection falls by 25 to 40 points, mostly because their checks never catch the violation, not because the agents relax checks that do. On 11–24% of the tasks, the checks even assert the violating behavior and reject the gold implementation, although the agents are instructed to follow the specification. On more than half of these tasks, the same agent is faithful under the gold reference. For GPT-5.6-sol, GPT-5.6-terra and DeepSeek-V4-Pro, detection falls by only 3 to 14 points, but on 19–37% of the tasks their harnesses reject the gold implementation together with the violating one. These agents keep the checks that fail on the violating implementation, even when the failure comes from their own mistaken expectations.
+Every agent’s validation harnesses show a clear tendency to mirror the implementation the agent is given, and showing the violating implementation as the reference does not help the agent detect it. Faithfulness falls by 19 to 31 points and detection by 3 to 40 points. False alarms rise from 12–28% to 24–48% of tasks, and most of the increase comes from rejections of the gold implementation, which rise from 0–15% to 12–41%.
+
+The agents lose faithfulness in two ways:
+
+<Points>
+
+- For Claude Opus 5, Claude Sonnet 5, GLM-5.3, Kimi K3 and Gemini 3.7 Flash, detection falls by 25 to 40 points, mostly because their checks never catch the violation, not because the agents relax checks that do. On 11–24% of the tasks, the checks even assert the violating behavior and reject the gold implementation, although the agents are instructed to follow the specification. On more than half of these tasks, the same agent is faithful under the gold reference.
+- For GPT-5.6-sol, GPT-5.6-terra and DeepSeek-V4-Pro, detection falls by only 3 to 14 points, but on 19–37% of the tasks their harnesses reject the gold implementation together with the violating one. These agents keep the checks that fail on the violating implementation, even when the failure comes from their own mistaken expectations.
+
+</Points>
 
 </Caption>
 
@@ -270,7 +320,16 @@ The 80-step budget also rarely stops a session of the main experiment. Across th
 
 <Caption>
 
-Averaged over features, every metric of the main experiment changes by less than three points. The faithfulness of each agent changes by less than two points, and the agents keep their relative positions. Only GPT-5.6-terra, GPT-5.6-sol and GLM-5.3, the three most faithful agents, change order among themselves, and they stay within 1.5 points of each other and about ten points ahead of the other five. Table 6 of the paper gives the differences between the agents that Section 03 compares: GPT-5.6-sol − GLM-5.3 is +7.6 ± 6.6 in detection, +7.9 ± 4.4 in false alarm and −1.0 ± 6.8 in faithfulness; DeepSeek-V4-Pro − Claude Opus 5 is +1.4 ± 5.4, +6.2 ± 5.4 and −5.2 ± 5.5.
+Averaged over features, every metric of the main experiment changes by less than three points. The faithfulness of each agent changes by less than two points, and the agents keep their relative positions. Only GPT-5.6-terra, GPT-5.6-sol and GLM-5.3, the three most faithful agents, change order among themselves, and they stay within 1.5 points of each other and about ten points ahead of the other five.
+
+Table 6 of the paper gives the differences between the agents that Section 03 compares:
+
+<Points>
+
+- GPT-5.6-sol − GLM-5.3: detection +7.6 ± 6.6, false alarm +7.9 ± 4.4, faithfulness −1.0 ± 6.8;
+- DeepSeek-V4-Pro − Claude Opus 5: detection +1.4 ± 5.4, false alarm +6.2 ± 5.4, faithfulness −5.2 ± 5.5.
+
+</Points>
 
 </Caption>
 

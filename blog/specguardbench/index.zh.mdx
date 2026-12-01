@@ -1,12 +1,12 @@
 ---
-pageTitle: SpecGuardBench：检查跟着规格，还是跟着实现？
+pageTitle: SpecGuardBench：check 跟着 spec，还是跟着实现？
 title: |-
-  检查跟着规格，
+  check 跟着 spec，
   还是跟着实现？
 eyebrow: SpecGuardBench / 代码智能体
-dek: 判断 coding agent 写的代码对不对，主要靠跑测试；可测试通过，不能说明代码满足它的自然语言（NL）规格。要可靠地验证，需要直接刻画 NL 规格的检查，而这些检查如今也越来越多地交给 agent 来写。它们写得对吗？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。
+dek: 判断 coding agent 写的代码对不对，主要靠跑测试；但测试通过，不能说明代码满足它的 NL spec（自然语言规格）。要可靠地验证，需要直接刻画 NL spec 的 check，而这些 check 如今也越来越多地交给 agent 来写。它们写得对吗？SpecGuardBench 用来自 13 个 Python 仓库的 291 个任务来回答。
 topic: SpecGuardBench · 代码智能体
-summary: 测试通过，不等于符合规格。SpecGuardBench 用 291 个任务，考 coding agent 能不能写出忠于规格的检查。
+summary: 测试通过，不等于符合 spec。SpecGuardBench 用 291 个任务，考 coding agent 能不能写出忠于 spec 的 check。
 links:
   - label: 阅读论文页
     href: ../../papers/specguardbench/
@@ -19,15 +19,15 @@ links:
     href: https://arxiv.org/abs/2610.16870
 ---
 
-<Section id="motivation" label="01 / 动机" title="测试通过，不等于符合规格。">
+<Section id="motivation" label="01 / 动机" title="测试通过，不等于符合 spec。">
 
-**Coding agent** 是能阅读代码仓库、修改代码、运行命令的 AI 系统。它写的代码对不对，目前主要靠跑测试判断：评测基准这样做，日常开发这样做，用可验证奖励做强化学习（RLVR）也这样做。可测试集是有限的。代码可以通过所有测过的例子，却在没人测过的输入上违反**自然语言规格（NL spec）**，也就是用自然语言写下的、对代码行为的要求。
+**Coding agent** 是能阅读代码仓库、修改代码、运行命令的 AI 系统。它写的代码对不对，目前主要依赖测试用例来判断。但是测试集是有限的，代码可以通过所有测过的例子，但仍有可能在没人测过的输入上违反它的 **NL spec**（natural-language specification，自然语言规格：用自然语言写下的、对代码行为的要求，下文简称 spec）。
 
 </Section>
 
 <Figure id="example">
 
-### astropy 的一条规则，和测试漏掉的 bug
+### 来自 astropy 的一个测试示例
 
 <Spec name="default_cosmology.validate(value)">输入既非 None、字符串，也非 Cosmology 实例时，抛出 TypeError。</Spec>
 
@@ -38,7 +38,7 @@ links:
 
 <Table bad="3">
 
-| 输入 | 原测试覆盖？ | 标准实现 | 违规实现 |
+| 输入 | 原测试覆盖？ | gold implementation | violating implementation |
 |---|---|---|---|
 | 类本身 `Cosmology` | 是 | `TypeError` | `TypeError` |
 | Cosmology 实例 | 是 | 原样返回 | 原样返回 |
@@ -48,7 +48,7 @@ links:
 
 <Caption>
 
-违规版本只改了一行。该功能原有的测试照样全部通过，因为它们只用类本身和 Cosmology 实例走到这个分支。
+**gold implementation** 是项目中满足 spec 的原始实现；**violating implementation** 是违反 spec 的实现，这里只改了一行。该功能原有的测试照样全部通过，因为它们只用类本身和 Cosmology 实例走到这个分支。
 
 </Caption>
 
@@ -56,17 +56,28 @@ links:
 
 <Explainer>
 
-一条条补测试很难扩展，因为每个测试用例都把输入和期望结果绑在一起：多一个输入，就要手写一个答案。把两者拆开，验证才好扩展。**测试场景**只提供输入，多花算力就能多生成；**检查逻辑**接收任意输入，按规格推出该发生什么，再做断言。同一套检查就能判新的场景，甚至上线后的真实运行。场景加检查，我们称为**验证程序（validation harness）**。
+测试很难扩展，因为每个测试用例都把输入和期望结果绑在一起，多一个输入，就要手写一个答案。把两者拆开，验证才好扩展：
 
-忠实的检查，要能发现违反规格的实现，又不能拒绝规格允许的行为。断言少了，违规会漏过去；断言多了，比如照抄了刚读过的那份代码的细节，就会拒绝正确的代码。已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，贴着参考实现写的测试照样得高分。Verina、CLEVER 等验证类基准让 agent 用预先定义的形式化语言写规格，再交给验证器检查。真实仓库的需求是用自然语言写的，缺乏形式语义，这些基准很难说明 agent 能否对照 NL 规格验证代码。
+<Points>
 
-<Question>所以我们问：给一条 NL 规格，coding agent 能不能写出一套验证程序，让它的检查断言的内容不多也不少，正好是规格要求的？</Question>
+- **test scenario**（测试场景）只提供输入，多花算力就能多生成；
+- **check**（检查）接收任意输入，按 spec 推出该发生什么，再做断言。
+
+</Points>
+
+同一套 check 就能判新的 test scenario，甚至上线后也能继续运行这些 check。test scenario 加 check，我们称为 **validation harness**（验证程序）。
+
+我们称一套 check 是 **faithful**（忠实）的，当且仅当它能发现违反 spec 的实现，又不拒绝 spec 允许的行为。如果断言少了，违规就会遗漏；断言多了，比如直接按照代码细节来写测试用例，就会拒绝正确的代码。
+
+已有的测试生成评测只看测试能不能抓到 bug、复现 bug 或覆盖更多代码，完全按照 **reference implementation**（参考实现：agent 写 check 时能看到的那份实现）写的测试还是会得高分。Verina、CLEVER 等验证类基准让 agent 用预先定义的形式化语言写规格，再交给验证器检查。真实仓库的需求是用自然语言写的，缺乏形式语义，这些基准很难说明 agent 能否对照 spec 验证代码。
+
+<Question>所以我们的问题是：给定一条 spec，coding agent 能否写出一套 validation harness，使其中的 check 不多也不少，恰好断言 spec 所要求的内容？</Question>
 
 </Explainer>
 
-<Section id="design" label="02 / 设计" title="每个任务一条规格，用三份实现来考。">
+<Section id="design" label="02 / 设计" title="每个任务一条 atomic spec，用三份实现来考。">
 
-每个任务给 agent 一条原子规格、代码仓库和一份参考实现。Agent 交出验证程序后，我们把它冻结，用它的检查去考三份已知对错的实现。
+每个任务给 agent 一条 atomic spec（定义见下）、对应的代码仓库和一份 reference implementation。Agent 提交 validation harness 后，我们将其冻结，再用其中的 check 去判定三份已知对错的实现：gold implementation、violating implementation 和 valid alternative（定义见下）。
 
 </Section>
 
@@ -82,22 +93,26 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Explainer>
 
-### 三份实现从哪来
+### 三份实现的来源
 
-起点是 FeatureBench 中的 30 个功能开发任务，来自 13 个 Python 仓库。每个任务都有功能规格、实现它的标准补丁和对应的测试集。
+我们从 FeatureBench 中选取了 30 个 **feature**（功能开发任务，论文中也称 instance），它们来自 13 个 Python 仓库。每个 feature 都包含功能 spec、实现该功能的 gold implementation 和对应的测试集。
 
 <Concepts>
 
-<Term name="原子规格">LLM 把每份功能规格拆成能单独违反的一条条要求，文字照抄原文。共 291 条，每条是一个任务。</Term>
-<Term name="违规实现">LLM 修改代码，只让目标规格不再成立，并写出差异见证：让修改版与标准实现表现不同的输入。候选必须仍能通过该功能原有的测试、见证确实产生差异，并经另一模型家族的 LLM 三票多数确认，才会保留。</Term>
-<Term name="合法替代实现">为相邻规格构造的违规实现：它改动的代码与目标规格重叠，目标规格却仍然成立，所以忠实的检查必须接受它。</Term>
-<Term name="人工核查">两位作者独立判断 50 个抽样任务，一致率 94.7%；裁决后，98% 的任务确认了流水线的判断。构造过程中，第二个 LLM 的三次采样在 6.9% 的判断上结论不一；但在复核样本上，单独任一次采样与裁决结果在 152 个判断中一致 148 到 151 个，三票多数一致 151 个。把第二个 LLM 换成 Kimi K3，用同样的提示和投票规则，152 个判断中有 151 个不变。</Term>
+<Term name="atomic spec">原子规格。由 LLM 把每份功能 spec 拆分成可以单独违反的若干条要求，文字直接取自原文。共得到 291 条，每条对应一个任务。</Term>
+<Term name="violating implementation">违规实现。由 LLM 修改代码，只让目标 atomic spec 不再成立，同时写出 **differential witness**（差异见证：能让修改后的实现与 gold implementation 表现不同的 test scenario）。候选实现只有同时满足三个条件才会保留：仍能通过该 feature 原有的测试；differential witness 确实产生了差异；另一模型家族的 LLM 经三次投票，多数确认它违反了目标 atomic spec。</Term>
+<Term name="valid alternative">合法替代实现。为相邻 atomic spec 构造的 violating implementation。它改动的代码与目标 atomic spec 的实现有重叠，但目标 atomic spec 仍然成立，因此 faithful 的 check 必须接受它。</Term>
+<Term name="人工核查">两位作者独立判断了 50 个抽样任务，判断一致率为 94.7%；经讨论裁决后，98% 的任务确认了构造流程的判断。构造过程中，第二个 LLM 的三次采样在 6.9% 的判断上结论不一致；但在复核样本的 152 个判断中，任一次采样单独与裁决结果一致的有 148 到 151 个，三票多数一致的有 151 个。如果把第二个 LLM 换成 Kimi K3，使用同样的提示和投票规则，152 个判断中有 151 个保持不变。</Term>
 
 </Concepts>
 
-### 291 个任务长什么样
+### 任务的分布
 
-在 30 个实例上，拆分与筛选流程得到 291 条原子规格，每条至少有一份合法替代实现。各实例的任务数差别很大，中位数 7.5，四分位距 4 到 11。精简集（Lite Set）的 100 条规格按实例分层随机抽样：每个实例至少贡献一条，其余名额按各实例在全集中的占比分配。对分层抽样的规格及其差异见证做开放式编码，得到八类验证逻辑，从返回值上的后置条件，到框架条件、交互协议和跨执行的关系，每类都对应现有形式化验证逻辑中的一种构造（论文附录 A）。
+30 个 feature 经过拆分和筛选，共得到 291 条 atomic spec，每条至少有一份 valid alternative。这 291 个任务称为 **Full Set**。各 feature 的任务数差别很大，中位数为 7.5，四分位距为 4 到 11。
+
+**Lite Set**（精简集）包含 100 条 atomic spec，按 feature 分层随机抽样得到：每个 feature 至少贡献一条，其余名额按各 feature 在 Full Set 中的占比分配。
+
+我们还对分层抽样的 atomic spec 及其 differential witness 做了开放式编码，归纳出八类验证逻辑，从返回值上的后置条件，到框架条件、交互协议和跨执行的关系。每一类都对应现有形式化验证逻辑中的一种构造（论文附录 A）。
 
 <Pair>
 
@@ -107,18 +122,18 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 </Pair>
 
-### 四个指标，都按任务计
+### 四个评测指标（均按任务计算）
 
 <Concepts className="metric-list">
 
-<Term name="检出率 ↑">检查拒绝了违规实现的任务占比。</Term>
-<Term name="误报率 ↓">检查拒绝了标准实现或任一合法替代实现的任务占比。</Term>
-<Term name="忠实度 ↑">检查既拒绝了违规实现、*又*接受了所有满足规格的实现的任务占比。这是核心指标。</Term>
-<Term name="边覆盖率 ↑">测试场景执行到的控制流边占比，范围是实现该规格的标准补丁函数，以及它们调用到的标准补丁函数。</Term>
+<Term name="Detection ↑">检出率：check 拒绝了 violating implementation 的任务占比。没有拒绝的情况称为 **missed violation**（漏检）。</Term>
+<Term name="False alarm ↓">误报率：check 拒绝了 gold implementation 或任一 valid alternative 的任务占比。</Term>
+<Term name="Faithfulness ↑">忠实度：check 既拒绝了 violating implementation，*又*接受了所有满足 spec 的实现（即 faithful）的任务占比。这是核心指标。</Term>
+<Term name="Edge coverage ↑">边覆盖率：test scenario 执行到的控制流边的占比。统计范围是 gold implementation 中实现该 spec 的函数，以及这些函数调用到的 gold implementation 函数。</Term>
 
 </Concepts>
 
-<Note>忠实度只在有限的几份实现上测，所以是上界：报告的每一次失败，都对应一份被判错的具体实现。</Note>
+<Note>Faithfulness 只在有限的几份实现上测量，因此是一个上界：报告中的每一次失败，都对应一份被判错的具体实现。</Note>
 
 <Details summary="构造流程图（论文图 2）" className="benchmark-details">
 
@@ -128,19 +143,19 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 </Explainer>
 
-<Section id="results" label="03 / 结果" title="八个 agent 中，没有一个能在超过 63% 的任务上写出忠实的验证程序。">
+<Section id="results" label="03 / 结果" title="八个 agent 中，没有一个能在超过 63% 的任务上写出 faithful 的 validation harness。">
 
-我们评测了来自六个模型家族的八个 coding agent，既有闭源也有开放权重，其中两个家族各有一大一小两个模型。每个 agent 是一种 agent 工具加一个底层模型；每个任务最多 80 步，参考实现用标准实现。
+我们评测了来自六个模型家族的八个 coding agent，包括闭源模型和开放权重模型，其中两个家族各有一大一小两个模型。每个 agent 由一种 agent 工具和一个底层模型组成。每个任务最多 80 步，reference implementation 使用 gold implementation。
 
 </Section>
 
 <Figure id="detection-faithfulness">
 
-### 每个 agent 的检出率都比忠实度高 11–25 个百分点。
+### 每个 agent 的 Detection 都比 Faithfulness 高 11–25 个百分点。
 
-<Chart detail="291 个任务 · 80 步预算 · 论文表 1" caption="全部 291 个任务上的检出率、忠实度与误报率。" series="1,2,3">
+<Chart detail="291 个任务 · 80 步预算 · 论文表 1" caption="全部 291 个任务上的 Detection、Faithfulness 与 False alarm。" series="1,2,3">
 
-| Agent | 检出率 | 忠实度 | 误报率 | 边覆盖率 | 每任务成本 |
+| Agent | Detection | Faithfulness | False alarm | Edge coverage | 每任务成本 |
 |---|---|---|---|---|---|
 | Codex / GPT-5.6-sol | 81.8% | 61.9% | 23.0% | 82.0% | $0.74 |
 | Codex / GPT-5.6-terra | 74.6% | 62.5% | 16.5% | 80.8% | $0.34 |
@@ -155,13 +170,25 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Caption>
 
-忠实度要求既检出违规、又不拒绝满足规格的实现，它在 291 个任务中只占 42% 到 63%，即使最忠实的 agent，也有超过三分之一的任务做不到。GPT-5.6-sol、GPT-5.6-terra 和 GLM-5.3 显著比其余五个 agent 中的每一个都更忠实，Claude Opus 5 显著比 Claude Sonnet 5 更忠实。各 agent 在 18% 到 43% 的任务上漏掉违规，并在 15% 到 32% 的任务上拒绝满足规格的实现，有时发生在同一批任务上。检出率是测试生成类评测会报告的量，这样的评测会低估误报率，并按未必能延续到忠实度的差异给 agent 排名。GPT-5.6-sol 比 GLM-5.3 多在 8 个百分点的任务上检出违规，也多在 8 个百分点的任务上误报，两者的忠实度相近。反过来，DeepSeek-V4-Pro 的检出率与 Claude Opus 5 相当，误报却多 6 个百分点。Kimi K3 的检出率与 GPT-5.6-sol 差不多，误报多 9 个百分点，忠实度低 11 个百分点。
+Faithfulness 要求 check 既能检出违规，又不拒绝满足 spec 的实现。在 291 个任务上，各 agent 的 Faithfulness 只有 42% 到 63%，即使是最 faithful 的 agent，也有超过三分之一的任务没有做到。GPT-5.6-sol、GPT-5.6-terra 和 GLM-5.3 的 Faithfulness 显著高于其余五个 agent，Claude Opus 5 显著高于 Claude Sonnet 5。
+
+各 agent 在 18% 到 43% 的任务上出现 missed violation，在 15% 到 32% 的任务上出现 false alarm，两种错误有时出现在同一批任务上。
+
+测试生成类评测报告的是 Detection。但这样的评测会低估 False alarm，按 Detection 得到的差异也未必能延续到 Faithfulness 上。例如：
+
+<Points>
+
+- GPT-5.6-sol 的 Detection 比 GLM-5.3 高 8 个百分点，False alarm 也高 8 个百分点，两者的 Faithfulness 相近；
+- DeepSeek-V4-Pro 的 Detection 与 Claude Opus 5 相当，False alarm 却高 6 个百分点；
+- Kimi K3 的 Detection 与 GPT-5.6-sol 接近，False alarm 高 9 个百分点，Faithfulness 低 11 个百分点。
+
+</Points>
 
 </Caption>
 
 </Figure>
 
-<Section id="analysis" label="04 / 分析" title="检查断言了规格并未要求的内容，并照着 agent 看到的参考实现来写。">
+<Section id="analysis" label="04 / 分析" title="check 断言了 spec 并未要求的内容，并照着 agent 看到的 reference implementation 来写。">
 
 
 
@@ -169,13 +196,13 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Figure id="bottleneck">
 
-### 1 · 误报占各 agent 失败的 34–66%；八个 agent 中有六个，多数漏检即使换上已证明能暴露违规的场景也依然存在。
+### 1 · False alarm 占各 agent 失败的 34–66%；八个 agent 中有六个，即使换上已证明能暴露违规的 test scenario，大部分 missed violation 依然存在。
 
-<Lead>验证程序不忠实有两种方式：误报，或漏检。场景生成只需提供能执行到相关代码的测试场景，而检查与场景无关，对提供给它的任何场景都必须判对。因此误报来自检查。漏检则可能来自场景探索不足、检查太弱抓不到违规，或两者兼有。为区分这些原因，只要验证程序与差异见证以相同形式调用同一个函数，我们就把生成的场景换成差异见证场景，检查保持不变，重新评测。</Lead>
+<Lead>validation harness 不 faithful 有两种情况：false alarm 和 missed violation。test scenario 只需要能执行到相关代码；check 则与 test scenario 无关，对任何提供给它的 test scenario 都必须判断正确，因此 false alarm 一定来自 check。missed violation 的原因可能是 test scenario 探索不足，也可能是 check 太弱、抓不到违规，或两者兼有。为了区分这些原因，只要 validation harness 与 differential witness 以相同形式调用同一个函数，我们就把生成的 test scenario 换成 differential witness，保持 check 不变，重新评测。</Lead>
 
-<Chart detail="291 个任务 · 论文图 5" caption="可归因于检查逻辑的失败。" series="1,2">
+<Chart detail="291 个任务 · 论文图 5" caption="可归因于 check 的失败。" series="1,2">
 
-| Agent | 误报占全部失败 | 换上见证输入后仍然漏检 |
+| Agent | False alarm 占全部失败 | 换上 differential witness 后仍 missed |
 |---|---|---|
 | Codex / GPT-5.6-sol | 60% | 37% |
 | Codex / GPT-5.6-terra | 44% | 46% |
@@ -190,7 +217,21 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Caption>
 
-误报拒绝的是规格允许的实现，意味着检查断言了规格并未要求的内容。对每个 agent，这些误报都构成了检出率与忠实度之间的差距。见证场景能区分标准实现与违规实现，所以换上它之后仍然漏检的验证程序，是在一个已知能暴露违规的场景上没能检出。在漏检中，GPT-5.6-sol、GPT-5.6-terra 和 GLM-5.3 被修复的比例约为一半或更多（48–63%），Gemini 3.7 Flash 为 40%，Kimi K3、Claude Opus 5、DeepSeek-V4-Pro 和 Claude Sonnet 5 最多 29%。即使把替换无法测试的漏检都算作场景的失败，场景也最多只占每个 agent 失败的 19–46%。在八个 agent 中，忠实度总体随边覆盖率上升，与“场景探索越充分、检查被执行得越多”相一致。例外是 Kimi K3，边覆盖率最高，误报也最多。
+false alarm 拒绝的是 spec 允许的实现，说明 check 断言了 spec 并未要求的内容。对每个 agent 来说，Detection 与 Faithfulness 之间的差距都来自这些 false alarm。
+
+differential witness 能区分 gold implementation 和 violating implementation。如果换上它之后仍然 missed，就说明 validation harness 在一个已知能暴露违规的 test scenario 上依然没有检出。换上 differential witness 后，missed violation 被修复的比例为：
+
+<Points>
+
+- GPT-5.6-sol、GPT-5.6-terra 和 GLM-5.3：约一半或更多（48–63%）；
+- Gemini 3.7 Flash：40%；
+- Kimi K3、Claude Opus 5、DeepSeek-V4-Pro 和 Claude Sonnet 5：最多 29%。
+
+</Points>
+
+即使把替换后无法测试的 missed violation 全部算作 test scenario 的问题，test scenario 最多也只占各 agent 失败的 19–46%。
+
+总体上，八个 agent 的 Faithfulness 随 Edge coverage 上升，这与“test scenario 探索越充分，check 得到的执行越多”相一致。例外是 Kimi K3：它的 Edge coverage 最高，False alarm 也最多。
 
 </Caption>
 
@@ -198,13 +239,13 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Figure id="reference-swap">
 
-### 2 · 以违规实现为参考时，每个 agent 的忠实度都下降 19 到 31 个百分点。
+### 2 · 以 violating implementation 作为 reference implementation 时，每个 agent 的 Faithfulness 都下降 19 到 31 个百分点。
 
-<Lead>实际中，验证程序所参照的实现可能满足规格，也可能违反规格；一个只会照抄所见实现的验证程序毫无价值。为检验检查是基于规格、而不是基于 agent 看到的实现，我们在精简集上以违规实现为参考重跑各 agent。标准参考一栏是主实验限定在这 100 个任务上的结果。</Lead>
+<Lead>在实际中，reference implementation 可能满足 spec，也可能违反 spec。如果 validation harness 只是照着看到的实现来写，那么它毫无价值。为了检验 check 是基于 spec，而不是基于 agent 看到的实现，我们在 Lite Set 上改用 violating implementation 作为 reference implementation，重新运行各 agent。表中“gold 作参考”一列是主实验在这 100 个任务上的结果。</Lead>
 
-<Chart detail="100 任务精简集 · 忠实度 · 论文表 2" caption="仅替换参考实现时的忠实度变化。" series="1,2">
+<Chart detail="Lite Set（100 个任务）· Faithfulness · 论文表 2" caption="仅替换 reference implementation 时的 Faithfulness 变化。" series="1,2">
 
-| Agent | 标准参考实现 | 违规参考实现 | 拒绝标准实现（%） |
+| Agent | gold 作参考 | violating 作参考 | 拒绝 gold implementation（%） |
 |---|---|---|---|
 | Codex / GPT-5.6-sol | 65% | 46% | 4 → 29 |
 | Codex / GPT-5.6-terra | 67% | 39% | 2 → 27 |
@@ -219,7 +260,16 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Caption>
 
-每个 agent 的验证程序都明显倾向于照着给它的实现来写，而把违规实现作为参考，并不能帮助 agent 检出它。忠实度下降 19 到 31 个百分点，检出率下降 3 到 40 个百分点。误报率从 12–28% 升到 24–48%，增加的大部分来自拒绝标准实现，这一比例从 0–15% 升到 12–41%。忠实度的流失有两种方式。Claude Opus 5、Claude Sonnet 5、GLM-5.3、Kimi K3 和 Gemini 3.7 Flash 的检出率下降 25 到 40 个百分点，主要是因为它们的检查根本抓不到违规，而不是 agent 放松了原本能抓到的检查。在 11–24% 的任务上，尽管 agent 被要求遵循规格，检查甚至断言了违规行为，并拒绝了标准实现；这些任务中有一半以上，同一个 agent 在标准参考下是忠实的。GPT-5.6-sol、GPT-5.6-terra 和 DeepSeek-V4-Pro 的检出率只下降 3 到 14 个百分点，但在 19–37% 的任务上，它们的验证程序把标准实现和违规实现一起拒绝了。这些 agent 保留了在违规实现上失败的检查，即使失败来自它们自己错误的预期。
+每个 agent 的 validation harness 都明显倾向于照着给它的实现来写；把 violating implementation 作为参考，也不能帮助 agent 检出违规。Faithfulness 下降 19 到 31 个百分点，Detection 下降 3 到 40 个百分点。False alarm 从 12–28% 升到 24–48%，增加的部分主要来自拒绝 gold implementation，这一比例从 0–15% 升到 12–41%。
+
+Faithfulness 的下降有两种方式：
+
+<Points>
+
+- Claude Opus 5、Claude Sonnet 5、GLM-5.3、Kimi K3 和 Gemini 3.7 Flash 的 Detection 下降 25 到 40 个百分点，主要原因是它们的 check 本来就抓不到违规，而不是 agent 放松了原本能抓到违规的 check。尽管 agent 被要求遵循 spec，在 11–24% 的任务上，check 甚至断言了违规行为，从而拒绝了 gold implementation；其中一半以上的任务，同一个 agent 在以 gold implementation 为参考时是 faithful 的。
+- GPT-5.6-sol、GPT-5.6-terra 和 DeepSeek-V4-Pro 的 Detection 只下降 3 到 14 个百分点，但在 19–37% 的任务上，它们的 validation harness 把 gold implementation 和 violating implementation 一起拒绝了。这些 agent 保留了在 violating implementation 上失败的 check，即使失败来自它们自己错误的预期。
+
+</Points>
 
 </Caption>
 
@@ -227,17 +277,17 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Figure id="step-budget">
 
-### 3 · 80 步预算很少成为限制。
+### 3 · 80 步的预算几乎不是限制。
 
-<Lead>为检验验证程序不忠实是因为 agent 写不出对的检查，而不是步数预算太少没写完，我们在精简集上、以标准实现为参考，让 GPT-5.6-sol、Claude Opus 5、DeepSeek-V4-Pro 和 GLM-5.3 分别在 30 步和 50 步内重跑。</Lead>
+<Lead>为了检验 validation harness 不 faithful，是因为 agent 写不出正确的 check，而不是因为步数预算太少、没来得及写完，我们在 Lite Set 上以 gold implementation 为参考，让 GPT-5.6-sol、Claude Opus 5、DeepSeek-V4-Pro 和 GLM-5.3 分别在 30 步和 50 步的预算内重新运行。</Lead>
 
 <Image src="./fig/step-budget.svg" caption="Submission, detection, false alarm and faithfulness on the Lite Set at step budgets of 30, 50 and 80 · paper, Figure 6" alt="Four line charts over step budgets 30, 50 and 80 for four agents: submission rate, detection, false alarm and faithfulness." label="Open the step-budget figure" />
 
 <Caption>
 
-从 30 步到 50 步，两个开放权重 agent 交出验证程序的比例从 68% 和 77% 升到 95%。但 50 步内交出的验证程序，并不比 30 步内的更可能检出违规或更忠实。只看已提交的验证程序，两者要到 50 步到 80 步之间才变得更忠实，GLM-5.3 的提升来自误报减少，而不是检出增加。GPT-5.6-sol 的各项比率都不随预算变化，Claude Opus 5 的忠实度在各预算下也几乎不变。
+预算从 30 步增加到 50 步后，两个开放权重 agent 提交 validation harness 的比例从 68% 和 77% 升到 95%。但是，50 步内提交的 validation harness 并不比 30 步内的更可能检出违规，也不更 faithful。只看已提交的 validation harness，两者要到 50 步到 80 步之间 Faithfulness 才提高，而且 GLM-5.3 的提升来自 False alarm 减少，而不是 Detection 增加。GPT-5.6-sol 的各项指标都不随预算变化，Claude Opus 5 的 Faithfulness 在各个预算下也几乎不变。
 
-在主实验里，80 步预算也很少截断会话。在 291 个任务上，GPT-5.6-sol、Claude Opus 5 和 DeepSeek-V4-Pro 分别有 95%、89% 和 83% 的运行在 60 步内结束。GLM-5.3 用的步数更多，在 24% 的任务上用满了预算；这些运行耗时 40–61 分钟，忠实度 59.4%，接近它整体的 62.9%。把被截断且不忠实的任务去掉步数和时间限制重跑，GLM-5.3 提高 3.8 个百分点，其余 agent 最多提高 0.4 个百分点。最长的一次重跑用了 229 步、65 分钟，仍然不忠实。
+在主实验中，80 步的预算也很少截断会话。在 291 个任务上，GPT-5.6-sol、Claude Opus 5 和 DeepSeek-V4-Pro 分别有 95%、89% 和 83% 的运行在 60 步内结束。GLM-5.3 用的步数更多，在 24% 的任务上用满了预算；这些运行耗时 40–61 分钟，Faithfulness 为 59.4%，接近它整体的 62.9%。如果把被预算截断且不 faithful 的任务去掉步数和时间限制重新运行，GLM-5.3 的 Faithfulness 提高 3.8 个百分点，其余 agent 最多提高 0.4 个百分点。最长的一次重跑用了 229 步、65 分钟，结果仍然不 faithful。
 
 </Caption>
 
@@ -245,13 +295,13 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Figure id="robustness">
 
-### 4 · 每个功能等权计算时，结果同样成立。
+### 4 · 每个 feature 等权计算时，结果同样成立。
 
-<Lead>每个 FeatureBench 实例对应一个功能，贡献的原子规格数量不同，在全集中从 2 到 41 条不等。按任务平均，就等于按任务数给每个功能加权。这里在 30 个功能内分别计算各指标，再对功能等权平均；置信区间为 95%，按功能聚类。</Lead>
+<Lead>各 feature 贡献的 atomic spec 数量不同，在 Full Set 中从 2 条到 41 条不等。按任务取平均，相当于按任务数给每个 feature 加权。这里我们在 30 个 feature 内分别计算各项指标，再对 feature 等权取平均；置信区间为 95%，按 feature 聚类计算。</Lead>
 
-<Chart detail="291 个任务 · 论文表 1、4、6" caption="按任务平均与按功能平均的忠实度。" series="1,2">
+<Chart detail="291 个任务 · 论文表 1、4、6" caption="按任务平均与按 feature 平均的 Faithfulness。" series="1,2">
 
-| Agent | 按任务平均 | 按功能平均 | 95% 置信区间（按任务） |
+| Agent | 按任务平均 | 按 feature 平均 | 95% 置信区间（按任务） |
 |---|---|---|---|
 | Codex / GPT-5.6-sol | 61.9% | 63.4% | ± 8.0 |
 | Codex / GPT-5.6-terra | 62.5% | 63.9% | ± 6.9 |
@@ -266,7 +316,16 @@ A faithful check accepts gold and valid alternatives, and rejects an implementat
 
 <Caption>
 
-按功能平均后，主实验的每项指标变化都不到 3 个百分点。每个 agent 的忠实度变化不到 2 个百分点，相对位置不变。只有最忠实的三个 agent，GPT-5.6-terra、GPT-5.6-sol 和 GLM-5.3，彼此间换了顺序，它们相差不超过 1.5 个百分点，并领先其余五个约 10 个百分点。论文表 6 给出了第 03 节所比较的 agent 之间的差值：GPT-5.6-sol − GLM-5.3，检出率 +7.6 ± 6.6，误报率 +7.9 ± 4.4，忠实度 −1.0 ± 6.8；DeepSeek-V4-Pro − Claude Opus 5，分别为 +1.4 ± 5.4、+6.2 ± 5.4 和 −5.2 ± 5.5。
+按 feature 平均后，主实验的各项指标变化都不到 3 个百分点，每个 agent 的 Faithfulness 变化不到 2 个百分点，相对位置也不变。只有 Faithfulness 最高的三个 agent（GPT-5.6-terra、GPT-5.6-sol 和 GLM-5.3）彼此换了顺序；它们之间相差不超过 1.5 个百分点，并领先其余五个 agent 约 10 个百分点。
+
+论文表 6 给出了第 03 节中所比较的 agent 之间的差值：
+
+<Points>
+
+- GPT-5.6-sol − GLM-5.3：Detection +7.6 ± 6.6，False alarm +7.9 ± 4.4，Faithfulness −1.0 ± 6.8；
+- DeepSeek-V4-Pro − Claude Opus 5：Detection +1.4 ± 5.4，False alarm +6.2 ± 5.4，Faithfulness −5.2 ± 5.5。
+
+</Points>
 
 </Caption>
 
