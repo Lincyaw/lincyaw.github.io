@@ -30,9 +30,6 @@
 .step-note { margin-top: 4px; }
 .step-code { margin: 2px 0 0; font: .75rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 @keyframes step-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.featured-note .step { box-shadow: none; }
-.featured-note .step-steps__t { display: none; }
-.featured-note .step-steps button { justify-content: center; }
 @media (pointer: coarse) { .step-steps button, .step-arrow { min-height: 44px; } }
 /* Reading hints live behind a ? icon instead of in the article text. */
 .step-help { position: relative; display: flex; }

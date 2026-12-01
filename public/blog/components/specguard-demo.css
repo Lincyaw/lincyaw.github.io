@@ -48,7 +48,6 @@ specguard-demo { display: block; min-width: 0; }
 .sg-score [data-tone='bad'] dd { color: var(--error); }
 
 
-.featured-note .sg-card__desc, .featured-note .sg-score dt span { display: none; }
 @media (max-width: 600px) {
   .sg-card__desc, .sg-score dt span { display: none; }
   .sg-cards, .sg-score { grid-template-columns: minmax(0, 1fr); }

@@ -177,3 +177,14 @@ data-chart[compact] .data-chart__plot { gap: 0; }
 .analysis-figure { margin-top: 18px; }
 .article-points + p { margin-top: 14px; }
 .blog-topline .language-switch { margin-left: auto; }
+
+/* Note covers: abstract motifs on the blog index. The rules are in README.md under "Note covers". */
+.note-cover { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges; }
+.note-cover .cover-spec { stroke: var(--muted); stroke-dasharray: 4 3; }
+.note-cover .cover-check, .note-cover .cover-ink-line { stroke: var(--ink); }
+.note-cover .cover-ink-line { fill: var(--tint); }
+.note-cover .cover-signal-fill { fill: var(--signal); stroke: none; }
+.note-cover .cover-signal-line { stroke: var(--signal); fill: var(--tint); }
+.note-cover .cover-error-line { stroke: var(--error); }
+.note-cover .cover-error-fill { fill: var(--error); }
+@media (max-width: 600px) { .note-cover { max-width: 240px; } }

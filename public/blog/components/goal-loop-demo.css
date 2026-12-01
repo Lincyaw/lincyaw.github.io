@@ -37,6 +37,5 @@ goal-loop-demo { display: block; min-width: 0; }
 .gl-result p { font-size: .8125rem; line-height: 1.5; }
 .gl-result strong { color: var(--signal); font-weight: 600; margin-right: 6px; }
 
-.featured-note .gl-legend { display: none; }
 @media (max-width: 600px) { .gl-legend { font-size: .625rem; } }
 @media (prefers-reduced-motion: reduce) { .gl-seg, .gl-point { transition: none; } }

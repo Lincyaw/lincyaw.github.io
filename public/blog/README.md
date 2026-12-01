@@ -32,6 +32,39 @@ The components use light DOM so the pixel theme can style them. `blog.js` regist
 in the table. Give series headers English and Chinese spans to translate the legend. The original table remains
 readable when JavaScript is disabled.
 
+## Note covers
+
+Each entry on `/blogs.html` shows a cover: a small, static, abstract motif that hints at the note's core idea. It is
+not an explainer; the interactive figures live in the article. Write it as inline SVG with class `note-cover` so it
+follows the light and dark themes, and mark it `aria-hidden="true"`, since the title beside it carries the meaning.
+
+- **One relation.** Show the single tension the note is about, e.g. a check boundary against a spec boundary, or a
+  climb toward a target under a budget. Three to eight shapes; if it needs a legend, it is too literal.
+- **No words or numbers.** No labels, axes values, code or logos.
+- **Canvas.** `viewBox="0 0 240 150"`, a 24-unit margin on every side, coordinates on a 2-unit grid.
+- **Stroke.** 2 units, square caps, miter joins, `crispEdges`, to match the pixel theme. No curves, gradients or
+  shadows.
+- **Meaning of style.**
+
+  | Class | Look | Stands for |
+  |---|---|---|
+  | `cover-spec` | muted, dashed | what is specified or not yet reached: a spec, a goal, unused budget |
+  | `cover-check`, `cover-ink-line` | ink, solid | what the agent builds or does |
+  | `cover-signal-fill`, `cover-signal-line` | signal (teal), filled or hollow | correct behaviour; filled when it is accepted or achieved, hollow when it is valid but missed |
+  | `cover-error-line`, hatch of `cover-error-fill` | error (orange), cross or 45° hatch | a violation, a wrong judgement or a cost |
+
+- **Shapes.** Square = an implementation or submission; diamond = the goal reached; cross = a rejection; hatch = a
+  region or span that should not be there.
+- **One accent each.** Use at most one signal element that is filled and one error idea per cover.
+- Give each `<pattern>` an id unique on the page, e.g. `cover-hatch-<slug>`.
+
+Current covers:
+
+| Note | Motif |
+|---|---|
+| SpecGuardBench | The dashed spec boundary and a solid check drawn slightly too tight. Gold sits inside both; a valid alternative falls in the hatched gap between them, so the check wrongly rejects it; a violation lies outside both and is crossed out. |
+| Goal2Repo | A staircase of submissions rising toward a dashed target line, with a hatched penalty on the time axis after each failed one; the last step reaches the target as a filled diamond, leaving the rest of the budget dashed. |
+
 ## Add an original-post card
 
 No source cards are mounted in the initial blog. Import the component in an article's module only when there is
