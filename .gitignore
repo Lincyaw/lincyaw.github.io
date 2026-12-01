@@ -12,6 +12,10 @@ push.sh
 *.fdb_latexmk
 /dist/
 /public/site/theme.css
+# Built from blog/ by site/blog.mjs.
+/public/blogs.html
+/public/blog/*/
+!/public/blog/components/
 /.presmium/
 papers/*/source/
 node_modules/

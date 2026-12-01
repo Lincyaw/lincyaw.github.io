@@ -19,13 +19,13 @@ export class ImageViewer extends HTMLElement {
     image.alt = this.image.alt
     const caption = document.createElement('p')
     caption.className = 'figure-source'
-    caption.textContent = this.getAttribute('caption') ?? this.image.alt
     this.dialog.append(close, image, caption)
     this.append(this.dialog)
     const language = () => {
       const zh = document.documentElement.dataset.lang === 'zh'
       close.textContent = zh ? '关闭' : 'Close'
       this.dialog.setAttribute('aria-label', zh ? '查看原图' : 'Full-size figure')
+      caption.textContent = (zh && this.getAttribute('caption-zh')) || this.getAttribute('caption') || this.image.alt
     }
     language()
     document.addEventListener('blog:language', language, { signal })

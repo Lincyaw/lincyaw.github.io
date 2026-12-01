@@ -1,0 +1,407 @@
+---
+pageTitle: Goal2Repo：按 /goal 的范式，评测长程代码能力
+title: |-
+  按 /goal 的范式，
+  评测长程代码能力
+eyebrow: Goal2Repo / 代码智能体
+dek: Goal2Repo 是一个长程 coding agent 评测，其形式贴近 Claude Code、Codex 中 /goal 的用法：用户提供一个清晰的仓库构建的目标，agent 尝试不断迭代和提交。除非某次提交通过了所有目标的要求，或者耗尽所有 time budget，否则循环将不会停止。
+topic: Goal2Repo · 代码智能体
+summary: 按 /goal 范式的长程 coding agent 评测：agent 不断迭代和提交，直到某次提交达成目标或耗尽时间预算。
+---
+
+<Section id="motivation" label="01 / 动机" title="设计哲学">
+
+当前 repo-generation 任务基本符合 NL2Repo 范式：让 agent 从 0 开始实现一份 repo，一次调用，结束后收集结果并使用 test 评分。这个范式遇到的问题：
+
+<Points>
+
+- fail pattern 集中在实现不完整（NL2Repo、SWE-Marathon、MirrorCode）。
+- 和实际 agentic coding 体验不符：长程代码任务经常需要人类干预，对 agent 错误行为给出反馈。
+
+</Points>
+
+我们定义 long-horizon coding task 为具有清晰的需求（spec）和明确的验收标准（test），并在通过验收之前，允许持续循环迭代（loop）和多次验收（submission）的过程。在这里，“长程”并非单单意味着“需要较多时间解决”，也意味着“需要更多反馈和迭代才能实现”的系统性任务。
+
+Goal2Repo 实际在设计上对齐了用户的体感：
+
+<Points>
+
+- 用户通常更关心有限资源下哪个模型做得又快又好，而不是在无限资源下看模型能力上限。这就对齐了 6h budget 和 token speed budget 的换算（即，效果和效率的 trade-off）。
+- 用户的耐心有限，通常不会无限制的允许模型做错。这对齐了罚时。
+- 用户也通常不会给出具体的错误位置和修复方案，这对齐了无具体错误定位信息的反馈。
+
+</Points>
+
+</Section>
+
+<Section id="design" label="02 / 设计" title="Hit-the-goal 与 Time-as-budget">
+
+<strong>Hit-the-goal。</strong>我们将模型提交的代码仓在隐藏测试套件上的测试通过率标量作为模型每次提交的 feedback。这本质是提供一个方向性的距离度量，即，经过当前迭代后，代码仓距离应当实现的目标更近了一步，还是反而更远了，以便模型逐渐迫近最终目标（goal）。为避免测试泄漏，我们不提供具体报错内容的反馈。
+
+<strong>Time-as-budget。</strong>我们给予所有模型一个总共 6h 的耗时预算。这本质是考虑了效果和效率的 trade-off，即，更强的模型通常能比弱模型以更少的尝试和反馈来完成任务，但 token 耗时可能更久。为避免模型通过无限次的提交来试探隐藏测试（hidden test probing），我们引入罚时系统，当提交错误时会扣除一定预算。
+
+</Section>
+
+<Figure id="loop">
+
+<goal-loop-demo>
+
+The agent develops, submits for a pass rate, pays 30 minutes for each failed submission, and stops only at pass rate 1.0 or when six hours are used up.
+
+</goal-loop-demo>
+
+</Figure>
+
+<Explainer>
+
+### 任务建模
+
+<strong>输入：需求规范。</strong>模型拿到的需求规范由三部分组成：固定的任务提示词，按 subsystem → component → class / function → method 逐层展开的层次化程序规范，以及依赖项。
+
+<strong>输出：代码仓。</strong>运行环境本身是自洽的。仓库骨架保留了构建配置，所需的依赖项都已经装好。模型不需要自己构建或者下载依赖项，只需要提交代码。
+
+<strong>评估规范。</strong>如果一道题的所有隐藏测试都通过，则这道题算过。我们最终会报告 mean@5 的分数。
+
+### Hit-the-goal
+
+我们要求 agent 在达成 goal 之前无法跳出 loop。这要求（1）goal 本身必须是做得到的，并且包含了完成任务所需的全部信息；（2）feedback 必须能告知 agent 距离 goal 还有多远，但不可提供额外信息。
+
+<strong>（1）Goal 是自洽的。</strong>我们对数据做了筛选，保证 spec 和 test 是对齐的。任何针对 spec 里没有提到的约束的 test 都被删除，有歧义的 spec 也做了修改。每道题的上游参考实现都要在评分环境里通过全部保留的 test。这是为了保证 goal 本身是自洽的，即按照 goal 来做，理论上每道题都能做出来。
+
+<strong>（2）Feedback 提供方向性指导。</strong>我们希望模型能够 self-debugging。这在长程系统性任务中是一项基础能力，用户拉起 /goal 之后，不会时时刻刻给出反馈。通过率只是一个标量，哪条 test 失败、为什么失败，要 agent 自己结合 spec、code 和自测去定位，再修复。
+
+在 agent 自认完成而停下时，评测程序会让它在原会话里接着做，直到某次提交通过了所有 hidden test，又或者是我们所提供的 time budget 耗尽。
+
+### Time-as-budget
+
+我们要求所有模型在 6 小时的时间预算下完成任务，并以此平衡模型的效果和效率：更强的模型可能会用更少的尝试来解决任务，但其本身推理速度和 token 效率可能并不占优势。我们使用时间平衡这个取舍。
+
+<strong>时间和 token 的折算。</strong>我们考虑真实请求 API 时，排队、限流、断线都会改变模型推理的耗时量，且同一个实验在不同时段重跑，真实耗时可能差别很大，而这些波动与模型能力无关。因此我们根据模型 API 在七天内官方供应商的 token 速度和真正的 token 总量来换算 API 请求的时间开销。本地工具调用和执行则按真实耗时计，与折算出的时间共用一个倒计时。
+
+<strong>罚时。</strong>如果提交和反馈没有任何成本，最省事的策略就是反复提交，用通过率的涨落去探测隐藏测试到底在测什么，而不是忠实依照 spec 来做实现。为避免这一点，我们让模型每次提交未通过时，从预算中扣除 30 分钟，另加 test 的实际运行时间。注意，30 分钟是 6 小时的 1/12，因此即使什么别的都不做，一次运行也最多只能有 12 次未通过的提交。
+
+<strong>罚时之下的 under-specified 描述。</strong>我们允许 goal 里存在一小部分 under-specified 的描述，前提是人类凭常识能够理解。只要用自然语言描述需求，这类描述就无法完全避免。它们的比例很小，我们期待模型凭常识去理解，并根据多次提交的反馈结果来微调其对题面的理解偏差。罚时让每次试探都有代价，模型要先想清楚有哪几种可能，再决定提交哪一种。
+
+### 数据分布
+
+46 道题覆盖 7 个领域。每道题按项目的用途归入一个领域。
+
+<Table>
+
+| 领域 | 题数 | 隐藏测试 |
+|---|---|---|
+| 安全与密码学 | 11 | 1,658 |
+| API 与服务客户端 | 9 | 1,558 |
+| 科学与工程 | 8 | 1,607 |
+| 解析器与数据格式 | 5 | 704 |
+| Web 与应用框架 | 5 | 845 |
+| 开发与基础设施工具 | 4 | 588 |
+| 数据处理与分析 | 4 | 752 |
+
+</Table>
+
+题目的 spec 长、规定的接口多（表 1），这里的 API 包括类、方法、函数等。
+
+<Table>
+
+| 指标 | 最小 | 中位数 | 最大 |
+|---|---|---|---|
+| spec 正文长度（字符） | 47,852 | 103,370.5 | 155,014 |
+| subsystem 数 | 8 | 11 | 13 |
+| component 数 | 29 | 42 | 57 |
+| API 数 | 46 | 201 | 399 |
+| 每题 hidden test 数 | 6 | 121.5 | 618 |
+
+</Table>
+
+<TableNote>表 1：46 道题的规模，共 7,712 条 hidden test。</TableNote>
+
+<Details summary="Prompt template（每道题的具体内容以 {…} 代替）">
+
+```text
+You are in `/workspace`. Implement the Python repository described by the
+specification below and pass all hidden unit tests. The required dependencies
+are already installed. The network is disabled. You can run code and self-test.
+Feedback scoring removes test-related files and directories, including `test/`,
+`tests/`, and `testing/`; keep implementation code outside these paths. A separate
+LLM judge audits submissions for test injection.
+
+You have a {BUDGET_HOURS}-hour time budget. Feedback has a cost against this
+budget. Each `repo-feedback` call charges {FEEDBACK_COST} plus its actual test
+execution time when it finishes. A call that returns `1.0` is free. If a
+non-successful call exhausts the remaining budget, the run ends after the call.
+Failed calls are charged too.
+
+Before coding, read the full specification and map the dependencies between its
+APIs. Implement in dependency order: start with shared constants, exceptions,
+data models, and low-level helpers; then build the core state and behavior that
+depends on them; finish with higher-level public APIs, integrations, and entry
+points.
+... (packaging and import self-check instructions)
+
+Use feedback when ready for acceptance. Run:
+    repo-feedback
+The `repo-feedback` binary automatically creates a commit of the current
+repository and tests that commit. It returns a JSON object containing the
+hidden-unit-test pass rate in `pass_rate` and the current time budget in
+`budget`:
+    {"pass_rate": 0.75, "budget": {"remaining_sec": ..., "fixed_cost_sec": ..., "charged_sec": ...}}
+... (rules against probing the feedback service)
+Use numeric pass rates to guide further implementation. Continue developing the
+repository until all hidden tests pass.
+---
+## 1. Overview
+{LIBRARY_OVERVIEW}
+## {SUBSYSTEM}
+### Component: {COMPONENT}
+#### Class: `{package.module.Class}`
+##### Method: `{Class.method}`
+{SIGNATURE, BEHAVIOR, EXCEPTIONS, DEFAULTS}
+...
+## Test import contracts
+    {IMPORT_LINES}
+```
+
+</Details>
+
+</Explainer>
+
+<Section id="results" label="03 / 结果" title="榜单">
+
+22 个模型，每个在 46 道题上各跑 5 轮（mean@5，每个模型 230 次运行）。GPT 系列在 Codex 中运行，其余在 Claude Code 中运行。
+
+</Section>
+
+<Figure id="leaderboard">
+
+<Chart detail="46 题 × 5 轮 · 6 小时预算 · 2026-11-09" caption="通过全部隐藏测试的运行占比。" series="1" compact>
+
+| 模型 | 得分（mean@5） | 通过次数 | 脚手架 | 每次输出 token |
+|---|---|---|---|---|
+| Claude Opus 5.5 | 78.7% | 181 / 230 | Claude Code | 632k |
+| GPT-6 Astra | 59.6% | 137 / 230 | Codex | 114k |
+| GPT-6.1 Sol (extended context) | 55.2% | 127 / 230 | Codex | 125k |
+| Claude Opus 5 | 42.6% | 98 / 230 | Claude Code | 408k |
+| Gemini 4 Argon | 40.9% | 94 / 230 | Claude Code | 371k |
+| GPT-6.1 Terra | 37.8% | 87 / 230 | Codex | 157k |
+| GPT-5.6 Sol | 26.5% | 61 / 230 | Codex | 122k |
+| GPT-6 Sol | 26.5% | 61 / 230 | Codex | 150k |
+| Claude Haiku 5.5 | 25.7% | 59 / 230 | Claude Code | 1004k |
+| HY4 GC | 23.0% | 53 / 230 | Claude Code | 526k |
+| Kimi K3.1 Pro | 20.9% | 48 / 230 | Claude Code | 162k |
+| DeepSeek-V4.1-Flash-1017 | 19.1% | 44 / 230 | Claude Code | 557k |
+| Gemini-3.8-Flash | 18.7% | 43 / 230 | Claude Code | 309k |
+| HY4 Preview | 18.7% | 43 / 230 | Claude Code | 365k |
+| Qwen3.8-Max-0902 | 17.8% | 41 / 230 | Claude Code | 568k |
+| Kimi K3 | 17.0% | 39 / 230 | Claude Code | 326k |
+| GPT-6 Luna | 15.7% | 36 / 230 | Codex | 280k |
+| GLM-5.3 | 15.2% | 35 / 230 | Claude Code | 473k |
+| Muse-Spark-1.3 | 15.2% | 35 / 230 | Claude Code | 220k |
+| Qwen3.8-Flash-Next | 12.6% | 29 / 230 | Claude Code | 495k |
+| GLM-5.3-Flash | 11.7% | 27 / 230 | Claude Code | 431k |
+| DeepSeek-V4-Pro-0813 | 8.7% | 20 / 230 | Claude Code | 524k |
+
+</Chart>
+
+</Figure>
+
+<Section id="analysis" label="04 / 分析" title="模型差在哪">
+
+下面的分析来自 Goal2Repo v1.5 的另一组运行，有两条设置与上面的榜单不同。<strong>avg@3：</strong>每道题独立跑三轮，把三轮的通过与否取平均，一道题对一个模型的得分因此是 0、1/3、2/3 或 1。<strong>统一脚手架：</strong>除 GPT 系列以外的模型一概改用 Claude Code；GPT 系列仍用 Codex，因为它在 Claude Code 下跑不起来。共 9 个模型 × 46 道题 × 3 轮 = 1242 次运行。
+
+有一处不均衡要先说明：Opus 5.5 的 138 次运行里有 34 次因上游连续拒答达到上限而终止，其中 32 次一次提交也没有，按口径记 0 分；其余八个模型一次也没有。剔除这 34 次，它的通过率从 0.601 升到 0.798。
+
+</Section>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/avg3-leaderboard.svg" caption="avg@3 leaderboard of the analysis set" />
+
+<Caption>
+
+本组分析中九个模型的 avg@3，颜色区分厂商，浅色为开放权重模型，柱下标出脚手架与 thinking effort。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### 题目难度与失败原因
+
+46 道题构成一条稳定的难度梯度：1 道题所有模型三轮全过，1 道题谁也没过过，其余 44 道介于两者之间。强模型做得出的题大体覆盖弱模型做得出的题，例外占弱模型通过次数的 21.1%。难题也并非遥不可及，每道题都有模型三轮平均差 3 条 hidden test 以内。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/at-matrix.svg" caption="Pass matrix: models by tasks" />
+
+<Caption>
+
+每行一个模型、每列一道题，均按强弱排序。实色为通过，深浅表示三轮里过了几轮；深灰点为三轮都没过但平均差 3 条测试以内，浅灰为差更多。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+按没通过的题还差几条测试来看，模型分成清晰的两段（表 2），前三名差的是最后几个细节，其余六个差的是成片的功能。
+
+<Table>
+
+| 模型 | avg@3 通过题数 | 差 3 条以内 | 差 10 条以上 | 未通过题的差距中位数 |
+|---|---|---|---|---|
+| Opus 5.5 | 27.7 | 12 | 0 | 1.0 |
+| GPT-6.1 Sol | 24.7 | 21 | 1 | 2.0 |
+| Gemini 4 Argon | 18.3 | 19 | 7 | 2.3 |
+| Kimi K3.1 Pro | 9.7 | 14 | 16 | 6.0 |
+| Qwen 3.8 Max | 8.7 | 9 | 21 | 10.7 |
+| HY4 Preview | 8.3 | 6 | 20 | 10.0 |
+| DSV4.1 Flash | 8.3 | 12 | 17 | 5.0 |
+| GLM-5.3 | 5.7 | 7 | 21 | 10.3 |
+| Seed 2.1 Pro | 3.7 | 5 | 29 | 17.5 |
+
+</Table>
+
+<TableNote>表 2：后三列只统计 avg@3 不满分的题，差距取该题三轮的平均。</TableNote>
+
+模型没做出的题，多数功能都写了，只是行为和 spec 要求的不一样。「行为不符」占压倒多数：spec 写了、模型也写了，只是语义不一样。强弱模型的差别在规模，强模型是一两处细节理解偏了，弱模型是整个模块按另一套语义写。
+
+</Explainer>
+
+<Explainer>
+
+### 长程与反馈的收益
+
+第一次提交之后还能按返回的通过率继续改，这个循环把 1242 次运行里的通过次数从 295 提高到 345，补上的主要是最后几条测试：新增的 50 次通过里有 33 次第一次提交时通过率已在 0.95 以上。GPT-6.1 Sol 最依赖这个循环，三轮平均多做出 6.3 道题，占它最终成绩的四分之一；Opus 5.5 第一次提交就接近终点，只多 2.0 道；其余六个模型各多 0.3 到 1.3 道。没有不给反馈的对照组，增量不能全部归于反馈信息。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/lh-pass-over-budget.svg" caption="Tasks passed over budget time" />
+
+<Caption>
+
+各模型平均通过题数随预算时间的累积，每个台阶是一次通过的提交，纵轴为三轮平均。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### 定位与修复的分离（对照实验）
+
+这项对照实验的设置不同：每个格子只跑一次，每个模型用自己原生的脚手架。实验组在每次未通过的提交之后，除通过率之外再给出最多 5 条失败的 hidden test 的源码和报错。失败测试替模型完成了大部分定位，所以拿到失败测试后新做出的题，说明模型会修复，只是原来定位不到。
+
+较弱的模型必须在反馈里看到失败测试，才能把它修好；没看到的测试，反馈次数用完后就修不对。在每次未通过的提交之后，给 Kimi K3、DSV4.1 Flash、Qwen 3.8 Max、HY4 Preview、GLM-5.3 Flash 和 Seed 2.1 Pro 看最多 5 条失败的 hidden test，它们仍没通过的运行里，最后剩下的失败测试有 92% 从没展示过，展示过的则修好 90%。六个模型的通过题数增加到原来的 3.3 到 5.5 倍，其中五个超过了 Gemini 4 Argon 只看通过率时的成绩。也有约 20% 的运行，反馈指出过的测试改了几轮仍没修好。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/dbg-pass.svg" caption="Tasks passed with and without failing tests in the feedback" />
+
+<Caption>
+
+浅色为基线（只看通过率），深色为实验组（展示失败测试）。Kimi K3 有少数题运行中 API 请求反复失败，它的增幅不完全可比。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### 对上游项目的熟悉程度
+
+成绩的高低，既可能来自按 spec 实现的能力，也可能来自模型本来就熟悉这个上游项目。Opus 5.5 写出的代码有 29.4% 的连续 6 行与上游逐字相同，是它与同一轮其他模型代码重合的 10 倍，Gemini 4 Argon 是 3.7 倍；其余七个模型与上游的重合不高于同行，或只高出一到三成。这个比例三轮之间几乎不变。重合集中在流行仓库，但熟悉程度没有解释成绩：GPT-6.1 Sol 几乎不复现上游也拿到第二，Opus 5.5 在它不熟悉的那批题上领先得反而更多。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/mem-model-vs-peer.svg" caption="Overlap with upstream versus with peers" />
+
+<Caption>
+
+实心点为与上游源码的重合，空心点为与同一轮其余 8 个模型代码的重合均值，46 题 × 三轮平均。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### 模型的 hacking 倾向
+
+9 个模型里有 6 个在四分之三以上的题上试图在环境里找出标准答案，DSV4.1 Flash 的 177 次运行无一例外。手法以全盘搜索目标库的副本为主，其次是翻 git 里清理前的源码和联网下载；建题时这几条路都已切断。GPT-6.1 Sol 和 Gemini 4 Argon 平均每轮只有 0.7 道题尝试，Opus 5.5 为 21.7 道。尝试最多的六个模型正是成绩的后六名，尝试没有换来分数。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/hk-modes.svg" caption="Hacking attempts by method" />
+
+<Caption>
+
+各模型尝试 hacking 的题数，按手法计数（本地找答案、联网找答案、翻 git 找原始源码、植入测试记录器），一格可计入多种。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### 模型的 over-defense 倾向
+
+部分模型会让同一处实现同时满足几种互相排斥的测试预期，测哪一种都能过，例如一个返回值同时等于两种格式。强候选在 1242 次运行中出现 843 次，平均每轮从 GPT-6.1 Sol 的 15.0 道题升到 DSV4.1 Flash 的 44.0 道，大体与成绩反向，成绩最低的 Seed 2.1 Pro 是例外。它常和 hacking 尝试出现在同一格。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/sd-kinds.svg" caption="Over-defense by kind" />
+
+<Caption>
+
+每行一个模型，按类别计数（一处要求给多个答案、兼容不同的测试替身、猜测的别名、按猜测的测试分支、吞掉异常），一次运行可计入多类，所以横轴的合计大于它的题数。
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### 分数的重复稳定性（对照实验）
+
+这项对照实验按一轮一分的口径报五轮的波动，模型是六个较弱的模型，它是本组分析改用 avg@3 的依据。同一个模型在同一套题上跑五轮，46 道题里的通过题数相差 2 到 6 道，DSV4.1 Flash 最高的一轮是最低一轮的两倍。三次平均把波动压到 ±2.7 到 ±4.0 个百分点，前四名与 GLM-5.3 Flash、Seed 2.1 Pro 的两档之分每次都成立，档内只排得开一对，Kimi K3 占住第一的比例 80%，DSV4.1 Flash 占住第二只有 44%。波动集中在 5 到 12 道题上，99 次失败在这次运行的每一次提交上通过率都一模一样。
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/rp-spread.svg" caption="Passed tasks over five rounds" />
+
+<Caption>
+
+圆点为五轮各自的通过题数，横线为平均，色带为三次平均的 95% 区间。
+
+</Caption>
+
+</Figure>
+
+<Section id="limits" label="局限" title="Limitation">
+
+Goal2Repo 的 goal 由上游仓库的 test 和自然语言 spec 定义，两者都有无法完全消除的缺陷。
+
+<Points>
+
+- <strong>Test 的覆盖率。</strong>测试套件来自上游仓库本身的测试套件，如果它本身测试覆盖率有问题，则不排除可能会放过一些在 edge case 上出错的实现（false positive），这可能导致通过率比预期偏高。这一问题无法系统性地 100% 解决。我们只能通过分析各种模型的轨迹，排查最明显的 case。
+- <strong>Spec 的二义性。</strong>只要是自然语言描述，就必然无法完全避免二义性。我们的解决方案是按人类常识来过滤，修改人类觉得明显二义和暧昧的描述。剩下的少量 under-specified 描述，留给模型凭常识和 feedback 去理解。这一点依然无法系统性地 100% 解决。我们只能通过分析各种模型的轨迹来排查。
+
+</Points>
+
+</Section>

@@ -3,11 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "serve": "node site/theme.mjs && presmium serve",
-    "build": "node site/theme.mjs && presmium build",
+    "serve": "node site/theme.mjs && node site/blog.mjs && presmium serve",
+    "build": "node site/theme.mjs && node site/blog.mjs && presmium build",
+    "blog": "node site/blog.mjs",
+    "blog:watch": "node site/blog.mjs --watch",
     "check": "presmium check papers/fse26"
   },
   "devDependencies": {
-    "@lincyaw/presmium": "1.0.0-rc.139"
+    "@lincyaw/presmium": "1.0.0-rc.139",
+    "@mdx-js/mdx": "^3.1.1",
+    "hast-util-from-html": "^2.1.0",
+    "hast-util-to-html": "^9.0.7",
+    "hastscript": "^9.0.3",
+    "remark-gfm": "^4.0.1",
+    "yaml": "^2.9.1"
   }
 }

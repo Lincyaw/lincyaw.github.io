@@ -1,0 +1,9 @@
+<svg class="note-cover" viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+  <defs><pattern id="cover-hatch-sg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" class="cover-error-fill"/></pattern></defs>
+  <rect class="cover-spec" x="24" y="24" width="156" height="102"/>
+  <rect x="134" y="30" width="40" height="90" fill="url(#cover-hatch-sg)" opacity=".45"/>
+  <rect class="cover-check" x="30" y="30" width="104" height="90"/>
+  <rect class="cover-signal-fill" x="76" y="69" width="12" height="12"/>
+  <rect class="cover-signal-line" x="148" y="69" width="12" height="12"/>
+  <path class="cover-error-line" d="M202 69l12 12M214 69l-12 12"/>
+</svg>

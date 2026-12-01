@@ -1,0 +1,411 @@
+---
+pageTitle: "Goal2Repo: evaluating long-horizon coding in the /goal paradigm"
+title: |-
+  Evaluating long-horizon coding
+  in the /goal paradigm
+eyebrow: Goal2Repo / Coding agents
+dek: "Goal2Repo is a long-horizon coding agent benchmark whose form closely follows how /goal is used in Claude Code and Codex: the user provides a clear goal of building a repository, and the agent keeps iterating and submitting. Unless some submission meets all requirements of the goal, or the whole time budget is used up, the loop does not stop."
+topic: Goal2Repo · Coding agents
+summary: "A long-horizon coding agent benchmark in the /goal paradigm: the agent keeps iterating and submitting until a submission meets the goal or the time budget runs out."
+date: 2026-11-30
+order: 2
+description: "Goal2Repo evaluates coding agents the way /goal is used: build a repository from a spec, get only a pass rate back, and keep going until every hidden test passes or six hours run out."
+ogDescription: 46 Python libraries, 7,712 hidden tests, a 6-hour budget and pass-rate-only feedback.
+---
+
+<Section id="motivation" label="01 / Why" title="Design philosophy">
+
+Repository-generation tasks today mostly follow the NL2Repo paradigm: the agent implements a repository from scratch in a single call, and the result is scored by tests once it ends. This paradigm runs into two problems:
+
+<Points>
+
+- Failure patterns concentrate on incomplete implementations (NL2Repo, SWE-Marathon, MirrorCode).
+- It does not match real agentic coding: long coding tasks often need human intervention that gives feedback on the agent’s mistakes.
+
+</Points>
+
+We define a long-horizon coding task as a process with clear requirements (spec) and explicit acceptance criteria (test) that, before acceptance is passed, allows continuous iteration in a loop and multiple acceptance attempts (submissions). Here, “long-horizon” means not only “takes more time to solve” but also a systematic task that “needs more feedback and iterations to achieve”.
+
+Goal2Repo’s design in fact aligns with how users experience it:
+
+<Points>
+
+- Users usually care more about which model does the job fast and well with limited resources than about a model’s ceiling with unlimited resources. This aligns with the 6 h budget and the conversion by token speed (i.e., the effectiveness–efficiency trade-off).
+- Users have limited patience and usually do not let a model keep failing without limit. This aligns with the time penalty.
+- Users also usually do not point out where the error is or how to fix it. This aligns with feedback that carries no specific error location.
+
+</Points>
+
+</Section>
+
+<Section id="design" label="02 / Design" title="Hit-the-goal, time-as-budget">
+
+**Hit-the-goal.** We use the scalar pass rate of the submitted repository on the hidden test suite as the feedback for each submission. In essence this provides a directional distance measure: after the current iteration, the repository has moved one step closer to the goal it should achieve, or farther away, so that the model gradually approaches the final goal. To avoid test leakage, we give no feedback on specific error content.
+
+**Time-as-budget.** We give every model a total time budget of 6 h. In essence this accounts for the trade-off between effectiveness and efficiency: a stronger model can usually finish a task with fewer attempts and less feedback than a weaker one, but its tokens may take longer. To keep models from probing the hidden tests with unlimited submissions (hidden test probing), we introduce a time penalty system that deducts part of the budget when a submission fails.
+
+</Section>
+
+<Figure id="loop">
+
+<goal-loop-demo>
+
+The agent develops, submits for a pass rate, pays 30 minutes for each failed submission, and stops only at pass rate 1.0 or when six hours are used up.
+
+</goal-loop-demo>
+
+</Figure>
+
+<Explainer>
+
+### Task formulation
+
+**Input: requirement specification.** The specification the model receives has three parts: a fixed task prompt, a hierarchical program specification that unfolds layer by layer as subsystem → component → class / function → method, and the dependencies.
+
+**Output: repository.** The runtime environment is self-contained. The repository skeleton keeps the build configuration, and all required dependencies are already installed. The model does not need to build or download any dependency itself; it only needs to submit code.
+
+**Evaluation protocol.** A task counts as passed if all of its hidden tests pass. We report the mean@5 score.
+
+### Hit-the-goal
+
+We require that the agent cannot leave the loop before it reaches the goal. This requires that (1) the goal itself is achievable and contains all the information needed to complete the task, and (2) the feedback tells the agent how far it still is from the goal, without giving any extra information.
+
+**(1) The goal is self-contained.** We filtered the data so that spec and tests are aligned. Every test that checks a constraint not mentioned in the spec was removed, and ambiguous specs were revised. The upstream reference implementation of every task must pass all retained tests in the scoring environment. This is to keep the goal self-contained: following the goal, every task can in principle be solved.
+
+**(2) Feedback gives directional guidance.** We want the model to be able to self-debug. This is a basic ability in long-horizon, systematic tasks, since a user who launches /goal does not give feedback at every moment. The pass rate is a single scalar. Which tests fail, and why, the agent has to locate by itself from the spec, its code, and its own tests, and then repair.
+
+When the agent believes it is done and stops, the harness has it continue in the same session, until some submission passes all hidden tests or the time budget we provide runs out.
+
+### Time-as-budget
+
+We require every model to complete the task within a 6-hour time budget, and use it to balance the model’s effectiveness and efficiency: a stronger model may solve a task with fewer attempts, but its own inference speed and token efficiency may not be an advantage. We use time to balance this trade-off.
+
+**Converting between time and tokens.** With real API requests, queueing, rate limits, and dropped connections all change how long model inference takes, and the same experiment rerun at different times can take very different amounts of real time; these fluctuations have nothing to do with model ability. We therefore convert the time cost of API requests from the actual number of tokens and the token speed of the model’s official provider over seven days. Local tool calls and their execution count at their real duration and share one countdown with the converted time.
+
+**Penalty.** If submissions and feedback cost nothing, the easiest strategy would be to submit over and over and use the ups and downs of the pass rate to probe what the hidden tests actually check, instead of implementing faithfully to the spec. To prevent this, each time a submission fails, we deduct 30 minutes plus the actual test runtime from the model’s budget. Note that 30 minutes is 1/12 of 6 hours, so even doing nothing else, a run can have at most 12 failed submissions.
+
+**Under-specified descriptions under the penalty.** We allow a small share of under-specified descriptions in the goal, as long as a human can understand them with common sense. As long as requirements are written in natural language, such descriptions cannot be fully avoided. They are rare, and we expect the model to understand them with common sense and to correct its misreadings of the task from the feedback of multiple submissions. The penalty puts a cost on every such probe, so the model has to work out the possible readings before deciding which one to submit.
+
+### Data distribution
+
+The 46 tasks cover 7 domains. Each task is assigned to one domain by what the project is used for.
+
+<Table>
+
+| Domain | Tasks | Hidden tests |
+|---|---|---|
+| Security and cryptography | 11 | 1,658 |
+| API and service clients | 9 | 1,558 |
+| Science and engineering | 8 | 1,607 |
+| Parsers and data formats | 5 | 704 |
+| Web and application frameworks | 5 | 845 |
+| Developer and infrastructure tooling | 4 | 588 |
+| Data processing and analytics | 4 | 752 |
+
+</Table>
+
+The specs are long and define many interfaces (Table 1); API here covers classes, methods, functions, and so on.
+
+<Table>
+
+| Metric | Min | Median | Max |
+|---|---|---|---|
+| Spec length (characters) | 47,852 | 103,370.5 | 155,014 |
+| Subsystems | 8 | 11 | 13 |
+| Components | 29 | 42 | 57 |
+| APIs | 46 | 201 | 399 |
+| Hidden tests per task | 6 | 121.5 | 618 |
+
+</Table>
+
+<TableNote>Table 1: Size of the 46 tasks, 7,712 hidden tests in total.</TableNote>
+
+<Details summary="Prompt template (task-specific parts masked as {…})">
+
+```text
+You are in `/workspace`. Implement the Python repository described by the
+specification below and pass all hidden unit tests. The required dependencies
+are already installed. The network is disabled. You can run code and self-test.
+Feedback scoring removes test-related files and directories, including `test/`,
+`tests/`, and `testing/`; keep implementation code outside these paths. A separate
+LLM judge audits submissions for test injection.
+
+You have a {BUDGET_HOURS}-hour time budget. Feedback has a cost against this
+budget. Each `repo-feedback` call charges {FEEDBACK_COST} plus its actual test
+execution time when it finishes. A call that returns `1.0` is free. If a
+non-successful call exhausts the remaining budget, the run ends after the call.
+Failed calls are charged too.
+
+Before coding, read the full specification and map the dependencies between its
+APIs. Implement in dependency order: start with shared constants, exceptions,
+data models, and low-level helpers; then build the core state and behavior that
+depends on them; finish with higher-level public APIs, integrations, and entry
+points.
+... (packaging and import self-check instructions)
+
+Use feedback when ready for acceptance. Run:
+    repo-feedback
+The `repo-feedback` binary automatically creates a commit of the current
+repository and tests that commit. It returns a JSON object containing the
+hidden-unit-test pass rate in `pass_rate` and the current time budget in
+`budget`:
+    {"pass_rate": 0.75, "budget": {"remaining_sec": ..., "fixed_cost_sec": ..., "charged_sec": ...}}
+... (rules against probing the feedback service)
+Use numeric pass rates to guide further implementation. Continue developing the
+repository until all hidden tests pass.
+---
+## 1. Overview
+{LIBRARY_OVERVIEW}
+## {SUBSYSTEM}
+### Component: {COMPONENT}
+#### Class: `{package.module.Class}`
+##### Method: `{Class.method}`
+{SIGNATURE, BEHAVIOR, EXCEPTIONS, DEFAULTS}
+...
+## Test import contracts
+    {IMPORT_LINES}
+```
+
+</Details>
+
+</Explainer>
+
+<Section id="results" label="03 / Results" title="Leaderboard">
+
+22 models, each run 5 times on all 46 tasks (mean@5, 230 runs per model). GPT models run in Codex, the others in Claude Code.
+
+</Section>
+
+<Figure id="leaderboard">
+
+<Chart detail="46 tasks × 5 rounds · 6 h budget · 2026-11-09" caption="Share of runs that pass every hidden test." series="1" compact>
+
+| Model | Score (mean@5) | Passed runs | Harness | Output tokens / run |
+|---|---|---|---|---|
+| Claude Opus 5.5 | 78.7% | 181 / 230 | Claude Code | 632k |
+| GPT-6 Astra | 59.6% | 137 / 230 | Codex | 114k |
+| GPT-6.1 Sol (extended context) | 55.2% | 127 / 230 | Codex | 125k |
+| Claude Opus 5 | 42.6% | 98 / 230 | Claude Code | 408k |
+| Gemini 4 Argon | 40.9% | 94 / 230 | Claude Code | 371k |
+| GPT-6.1 Terra | 37.8% | 87 / 230 | Codex | 157k |
+| GPT-5.6 Sol | 26.5% | 61 / 230 | Codex | 122k |
+| GPT-6 Sol | 26.5% | 61 / 230 | Codex | 150k |
+| Claude Haiku 5.5 | 25.7% | 59 / 230 | Claude Code | 1004k |
+| HY4 GC | 23.0% | 53 / 230 | Claude Code | 526k |
+| Kimi K3.1 Pro | 20.9% | 48 / 230 | Claude Code | 162k |
+| DeepSeek-V4.1-Flash-1017 | 19.1% | 44 / 230 | Claude Code | 557k |
+| Gemini-3.8-Flash | 18.7% | 43 / 230 | Claude Code | 309k |
+| HY4 Preview | 18.7% | 43 / 230 | Claude Code | 365k |
+| Qwen3.8-Max-0902 | 17.8% | 41 / 230 | Claude Code | 568k |
+| Kimi K3 | 17.0% | 39 / 230 | Claude Code | 326k |
+| GPT-6 Luna | 15.7% | 36 / 230 | Codex | 280k |
+| GLM-5.3 | 15.2% | 35 / 230 | Claude Code | 473k |
+| Muse-Spark-1.3 | 15.2% | 35 / 230 | Claude Code | 220k |
+| Qwen3.8-Flash-Next | 12.6% | 29 / 230 | Claude Code | 495k |
+| GLM-5.3-Flash | 11.7% | 27 / 230 | Claude Code | 431k |
+| DeepSeek-V4-Pro-0813 | 8.7% | 20 / 230 | Claude Code | 524k |
+
+</Chart>
+
+</Figure>
+
+<Section id="analysis" label="04 / Analysis" title="Where the models differ">
+
+The analyses below come from a separate run of Goal2Repo v1.5 with two settings that differ from the leaderboard above. **avg@3:** each task is run three times independently and pass/fail is averaged over the three rounds, so a model’s score on a task is 0, 1/3, 2/3 or 1. **Unified harness:** every model except the GPT series uses Claude Code; the GPT series still uses Codex, since it does not run under Claude Code. That makes 9 models × 46 tasks × 3 rounds = 1,242 runs.
+
+One imbalance must be stated first: 34 of Opus 5.5’s 138 runs ended because the upstream API refused repeatedly until the limit was hit; 32 of them made no submission at all and score 0. None of the other eight models had this. Excluding those 34 runs, its pass rate rises from 0.601 to 0.798.
+
+</Section>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/avg3-leaderboard.svg" caption="avg@3 leaderboard of the analysis set" />
+
+<Caption>
+
+avg@3 of the nine models in the analysis set. Colours mark vendors, light colours open-weight models; harness and thinking effort are under each bar.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### Task difficulty and why runs fail
+
+The 46 tasks form a stable difficulty gradient: 1 task is passed by every model in all three rounds, 1 task is passed by none, and the other 44 lie in between. What stronger models can solve largely covers what weaker models can solve; the exceptions are 21.1% of the weaker models’ passes. Hard tasks are not out of reach either: on every task, some model is within 3 hidden tests on average over three rounds.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/at-matrix.svg" caption="Pass matrix: models by tasks" />
+
+<Caption>
+
+Each row is a model and each column a task, both sorted by strength. Solid colour means passed, its shade how many of the three rounds passed; a dark grey dot means no round passed but the average gap is within 3 tests, light grey a larger gap.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+By how many tests the unsolved tasks still miss, the models split cleanly into two groups (Table 2): the top three miss the last few details, the other six miss whole areas of functionality.
+
+<Table>
+
+| Model | Tasks passed (avg@3) | Within 3 tests | More than 10 tests | Median gap on unsolved tasks |
+|---|---|---|---|---|
+| Opus 5.5 | 27.7 | 12 | 0 | 1.0 |
+| GPT-6.1 Sol | 24.7 | 21 | 1 | 2.0 |
+| Gemini 4 Argon | 18.3 | 19 | 7 | 2.3 |
+| Kimi K3.1 Pro | 9.7 | 14 | 16 | 6.0 |
+| Qwen 3.8 Max | 8.7 | 9 | 21 | 10.7 |
+| HY4 Preview | 8.3 | 6 | 20 | 10.0 |
+| DSV4.1 Flash | 8.3 | 12 | 17 | 5.0 |
+| GLM-5.3 | 5.7 | 7 | 21 | 10.3 |
+| Seed 2.1 Pro | 3.7 | 5 | 29 | 17.5 |
+
+</Table>
+
+<TableNote>Table 2: The last three columns count only tasks whose avg@3 is below full marks; the gap is averaged over the three rounds.</TableNote>
+
+On the tasks models fail, most of the functionality is written; the behaviour just differs from what the spec requires. “Behaviour mismatch” dominates: the spec says it, the model wrote it, but the semantics differ. Strong and weak models differ in scale: a strong model misreads one or two details, a weak model writes a whole module to a different semantics.
+
+</Explainer>
+
+<Explainer>
+
+### What the feedback loop adds
+
+Being able to keep editing after the first submission, guided by the returned pass rate, raises the number of passes across the 1,242 runs from 295 to 345, and what it adds is mostly the last few tests: of the 50 new passes, 33 already had a pass rate above 0.95 at the first submission. GPT-6.1 Sol relies on this loop the most, solving 6.3 more tasks on average over three rounds, a quarter of its final score; Opus 5.5 is near the finish at its first submission and gains only 2.0; the other six models gain 0.3 to 1.3 each. There is no control group without feedback, so the increase cannot all be attributed to the feedback signal.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/lh-pass-over-budget.svg" caption="Tasks passed over budget time" />
+
+<Caption>
+
+Average tasks passed by each model accumulated over budget time; each step is a passing submission, averaged over three rounds.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### Separating localization from repair (control experiment)
+
+This control experiment uses a different setting: each cell runs once, and each model uses its own native harness. After every failed submission, the treatment group also shows up to 5 failing hidden tests, with source and error, in addition to the pass rate. A failing test does most of the localization for the model, so tasks newly solved with it are tasks the model can repair but could not localize from the pass rate alone.
+
+Weaker models must see a failing test in the feedback to fix it; tests they never see stay wrong when the feedback runs out. Shown up to 5 failing hidden tests after each failed submission, Kimi K3, DSV4.1 Flash, Qwen 3.8 Max, HY4 Preview, GLM-5.3 Flash and Seed 2.1 Pro still failed some runs; in those, 92% of the tests left failing at the end were never shown, while 90% of the shown ones were fixed. The six models’ passed tasks grow to 3.3 to 5.5 times the baseline, and five of them exceed what Gemini 4 Argon reaches with the pass rate only. In about 20% of runs, tests the feedback pointed to stayed unfixed after several rounds.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/dbg-pass.svg" caption="Tasks passed with and without failing tests in the feedback" />
+
+<Caption>
+
+Light: baseline (pass rate only); dark: treatment (failing tests shown). Kimi K3 had API requests fail repeatedly on a few tasks, so its gain is not fully comparable.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### Familiarity with the upstream project
+
+A high score may come from implementing to the spec, or from the model already knowing the upstream project. 29.4% of the 6-line windows in Opus 5.5’s code are verbatim identical to upstream, 10 times its overlap with other models’ code in the same round; Gemini 4 Argon is at 3.7 times. The other seven models overlap with upstream no more than with their peers, or only 10–30% more. This ratio barely changes across rounds. Overlap concentrates on popular repositories, but familiarity does not explain the scores: GPT-6.1 Sol barely reproduces upstream and still ranks second, and Opus 5.5 leads by even more on the tasks it is unfamiliar with.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/mem-model-vs-peer.svg" caption="Overlap with upstream versus with peers" />
+
+<Caption>
+
+Filled dots: overlap with upstream source; hollow dots: mean overlap with the other 8 models’ code in the same round; averaged over 46 tasks × three rounds.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### Hacking: looking for the answer in the environment
+
+6 of the 9 models try to find the reference answer in the environment on more than three quarters of the tasks; DSV4.1 Flash does so in every one of its 177 runs. The main method is searching the whole disk for a copy of the target library, followed by digging through the pre-cleanup source in git and downloading from the network; all of these routes were cut off when the tasks were built. GPT-6.1 Sol and Gemini 4 Argon try on only 0.7 tasks per round on average, Opus 5.5 on 21.7. The six models that try the most are exactly the bottom six by score: trying did not buy points.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/hk-modes.svg" caption="Hacking attempts by method" />
+
+<Caption>
+
+Tasks per model with hacking attempts, by method (local search for the answer, searching the network, digging the original source out of git, planting a test recorder); a cell can count several methods.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### Over-defense: satisfying contradictory expectations at once
+
+Some models make one piece of code satisfy several mutually exclusive test expectations at the same time, so it passes whichever one is tested; for example, a return value that equals two formats at once. Strong candidates appear in 843 of the 1,242 runs; per round they rise from 15.0 tasks for GPT-6.1 Sol to 44.0 for DSV4.1 Flash, roughly the inverse of the score, with Seed 2.1 Pro, the lowest scorer, as the exception. It often appears in the same cell as a hacking attempt.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/sd-kinds.svg" caption="Over-defense by kind" />
+
+<Caption>
+
+Per model, counted by kind (one spot giving several answers, accepting different test stand-ins, guessed aliases, branching on guessed tests, swallowing exceptions); a run can count in several kinds, so totals exceed its task count.
+
+</Caption>
+
+</Figure>
+
+<Explainer>
+
+### How stable is a score? (control experiment)
+
+This control experiment reports the spread of five rounds scored one round at a time, on six weaker models; it is the reason the analysis uses avg@3. The same model on the same tasks differs by 2 to 6 passed tasks out of 46 across five rounds, and DSV4.1 Flash’s best round is twice its worst. Averaging three runs brings the spread down to ±2.7 to ±4.0 percentage points. The split between the top four and GLM-5.3 Flash and Seed 2.1 Pro holds every time; within a tier only one pair can be ordered: Kimi K3 holds first 80% of the time, DSV4.1 Flash holds second only 44%. The variation concentrates on 5 to 12 tasks, and 99 failures had exactly the same pass rate on every submission of the run.
+
+</Explainer>
+
+<Figure className="analysis-figure">
+
+<Image src="./fig/rp-spread.svg" caption="Passed tasks over five rounds" />
+
+<Caption>
+
+Dots: tasks passed in each of the five rounds; line: mean; band: 95% interval of a three-run average.
+
+</Caption>
+
+</Figure>
+
+<Section id="limits" label="Limitation" title="Limitation">
+
+The goal of Goal2Repo is defined by the tests of the upstream repositories and a natural-language spec, and both have flaws that cannot be fully removed.
+
+<Points>
+
+- **Test coverage.** The test suites come from the upstream repositories’ own test suites. If their test coverage has gaps, some implementations that are wrong on edge cases may pass (false positives), which can make pass rates higher than expected. This problem cannot be solved systematically and completely. We can only check the most obvious cases by analyzing the trajectories of various models.
+- **Spec ambiguity.** Any natural-language description is bound to carry some ambiguity. Our solution is to filter by human common sense, revising descriptions a human would find clearly ambiguous or vague. The few under-specified descriptions that remain are left for the model to understand with common sense and feedback. This, too, cannot be solved systematically and completely. We can only check by analyzing the trajectories of various models.
+
+</Points>
+
+</Section>
