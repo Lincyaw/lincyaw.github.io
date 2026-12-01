@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "serve": "node site/theme.mjs && node site/blog.mjs && presmium serve",
+    "serve": "node site/theme.mjs && node site/serve.mjs",
     "build": "node site/theme.mjs && node site/blog.mjs && presmium build",
     "blog": "node site/blog.mjs",
     "blog:watch": "node site/blog.mjs --watch",

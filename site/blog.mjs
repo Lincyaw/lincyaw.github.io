@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { createServer } from 'node:http'
 import { evaluate } from '@mdx-js/mdx'
 import remarkGfm from 'remark-gfm'
 import { h } from 'hastscript'
@@ -11,7 +12,9 @@ import * as runtime from './blog-components.mjs'
  * Builds the blog from blog/<slug>/index.{en,zh}.mdx into public/blog/<slug>/index.html and public/blogs.html.
  * The two languages are written as separate files with the same structure; this script renders each and merges them
  * into one page whose text is <span lang="en">…</span><span lang="zh">…</span> pairs, switched by public/blog/blog.js.
- * `--watch` rebuilds on every change under blog/.
+ * `--watch` rebuilds on every change under blog/ and reloads open blog pages: the pages it writes then carry a small
+ * script that listens to this process, which also reloads them when public/blog/ styles or scripts change. A plain
+ * build (`pnpm build`) writes the pages without that script.
  */
 
 const root = new URL('../', import.meta.url)
@@ -106,8 +109,14 @@ function head({ title, description, ogTitle, ogDescription, type, date, depth })
 `
 }
 
-const tail = `
-  <div data-site-footer></div>
+// Set in watch mode: the port of the live-reload stream that the generated pages listen to.
+let reloadPort = 0
+const reloadScript = () => reloadPort
+  ? `\n  <script>new EventSource('http://127.0.0.1:${reloadPort}/').onmessage = () => location.reload()</script>`
+  : ''
+
+const tail = () => `
+  <div data-site-footer></div>${reloadScript()}
 </body>
 </html>
 `
@@ -170,7 +179,7 @@ function page(headHtml, mains, titles) {
   const main = merge(mains.en, mains.zh, 'page')
   main.properties.dataEn = titles.en
   main.properties.dataZh = titles.zh
-  return headHtml + '  ' + toHtml(main, { allowDangerousHtml: true }) + tail
+  return headHtml + '  ' + toHtml(main, { allowDangerousHtml: true }) + tail()
 }
 
 // ---- Build ---------------------------------------------------------------------------------------------------
@@ -228,13 +237,27 @@ async function run() {
 }
 
 if (process.argv.includes('--watch')) {
-  await run()
-  let timer
-  watch(path('blog/'), { recursive: true }, () => {
-    clearTimeout(timer)
-    timer = setTimeout(run, 100)
+  // Open pages subscribe to this server-sent event stream; every finished rebuild tells them to reload.
+  const clients = new Set()
+  const server = createServer((request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' })
+    response.write(': connected\n\n')
+    clients.add(response)
+    request.on('close', () => clients.delete(response))
   })
-  console.log('blog: watching blog/')
+  await new Promise(resolve => server.listen(Number(process.env.BLOG_RELOAD_PORT) || 0, '127.0.0.1', resolve))
+  reloadPort = server.address().port
+  const reload = () => { for (const client of clients) client.write('data: reload\n\n') }
+  const later = (fn, delay = 100) => { let timer; return () => { clearTimeout(timer); timer = setTimeout(fn, delay) } }
+  await run()
+  watch(path('blog/'), { recursive: true }, later(async () => { if (await run()) reload() }))
+  // Styles, scripts and figure components are served as they are; a change only needs the pages to reload.
+  const sources = later(() => reload())
+  watch(path('public/blog/'), { recursive: true }, (event, file) => {
+    // The note pages in public/blog/<slug>/ are this script's own output; only hand-written files count.
+    if (file && (/^blog\.(css|js)$/.test(file) || file.startsWith('components'))) sources()
+  })
+  console.log(`blog: watching blog/ · open pages reload on save (stream on port ${reloadPort})`)
 } else if (!await run()) {
   process.exit(1)
 }
