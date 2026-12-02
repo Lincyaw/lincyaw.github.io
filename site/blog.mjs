@@ -21,8 +21,8 @@ const root = new URL('../', import.meta.url)
 const path = relative => fileURLToPath(new URL(relative, root))
 const LANGS = ['en', 'zh']
 const WORDS = {
-  en: { back: '← Blog', blog: 'Blog', read: 'Read the visual note' },
-  zh: { back: '← 博客', blog: '博客', read: '阅读图解' },
+  en: { back: '← Blog', blog: 'Blog', read: 'Read the visual note', usedBy: 'Used by', usedBySuffix: '' },
+  zh: { back: '← 博客', blog: '博客', read: '阅读图解', usedBy: '被', usedBySuffix: ' 使用' },
 }
 // Attributes that may differ between the languages: the Chinese value goes to `<name>-zh`, or is dropped.
 const TRANSLATED = { detail: 'detail-zh', caption: 'caption-zh', ariaLabel: null, alt: null }
@@ -192,6 +192,18 @@ const languageSwitch = () => h('div', { className: 'language-switch', role: 'gro
   h('button', { type: 'button', 'data-language': 'zh', 'aria-pressed': 'false' }, '中文'),
 ])
 
+function adoptionBadge(lang, adoption, base = './') {
+  if (!adoption) return null
+  return h('a', {
+    className: 'note-badge', href: `${base}${adoption.source}`, title: adoption.sourceTitle,
+    target: '_blank', rel: 'noopener noreferrer',
+  }, [
+    h('span', { className: 'note-badge__label' }, WORDS[lang].usedBy),
+    ' ',
+    h('span', { className: 'note-badge__name' }, adoption.name + WORDS[lang].usedBySuffix),
+  ])
+}
+
 function articleMain(lang, page, shared) {
   const { data, context, body } = page
   const links = data.links ?? shared.links ?? []
@@ -201,7 +213,10 @@ function articleMain(lang, page, shared) {
       languageSwitch(),
     ]),
     h('header', { className: 'article-head' }, [
-      h('p', { className: 'blog-eyebrow blog-eyebrow--accent' }, data.eyebrow),
+      h('div', { className: 'article-kicker' }, [
+        h('p', { className: 'blog-eyebrow blog-eyebrow--accent' }, data.eyebrow),
+        adoptionBadge(lang, shared.adoption),
+      ]),
       h('h1', lines(data.title)),
       h('p', { className: 'article-dek' }, data.dek),
       h('div', { className: 'article-byline' }, [h('strong', 'Aoyang Fang'), h('time', { dateTime: shared.date }, dotted(shared.date))]),
@@ -232,6 +247,7 @@ function indexMain(lang, notes) {
         h('div', { className: 'featured-note__media' }, note.cover ? [raw(note.cover)] : []),
         h('div', { className: 'featured-note__body' }, [
           h('div', { className: 'note-meta' }, [h('span', { className: 'note-topic' }, data.topic), h('time', { dateTime: note.shared.date }, dotted(note.shared.date))]),
+          adoptionBadge(lang, note.shared.adoption, `./blog/${note.slug}/`),
           h('h2', { id: `${note.slug}-title` }, [h('a', { href, 'data-blog-link': true }, lines(data.title))]),
           h('p', data.summary),
           h('div', { className: 'note-actions' }, [h('a', { className: 'blog-button blog-button--primary', href, 'data-blog-link': true }, WORDS[lang].read)]),

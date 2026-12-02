@@ -41,11 +41,18 @@ a { text-underline-offset: .25em; }
 .featured-note__body > p { color: var(--muted); }
 .note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font: .8125rem/1.5 var(--mono); color: var(--muted); }
 .note-meta .note-topic { color: var(--signal); }
+.note-badge { display: inline-flex; align-items: stretch; width: fit-content; border: 1px solid var(--accent); background: var(--bg); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); text-decoration: none; white-space: nowrap; font: .75rem/1.5 var(--mono); transition: background 120ms, box-shadow 120ms, transform 120ms; }
+.note-badge__label { padding: 5px 9px; background: var(--accent); color: var(--on-accent); text-transform: uppercase; letter-spacing: .04em; }
+.note-badge__name { padding: 5px 10px; font-size: .8125rem; font-weight: 600; }
+.note-badge:hover { background: var(--tint); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
+.note-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.note-badge:active { box-shadow: none; transform: translate(2px, 2px); }
 .note-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
 .article-shell { max-width: 1160px; padding: 0 28px; margin: 0 auto; }
 .article-topline { max-width: 780px; margin: 0 auto; }
 .article-back { font-size: .875rem; text-decoration: none; }
 .article-head { max-width: 780px; margin: 38px auto 0; }
+.article-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
 .article-head h1 { margin-top: 16px; font-size: clamp(2.2rem, 4.8vw, 3.75rem); line-height: 1.08; letter-spacing: -.035em; font-weight: 600; }
 .article-dek { font-size: 1.1875rem; color: var(--muted); margin-top: 22px; max-width: 720px; }
 .article-byline { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .875rem; color: var(--muted); margin-top: 22px; }

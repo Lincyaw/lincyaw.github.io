@@ -26,7 +26,7 @@ const copy = {
     legend: { api: 'model call: output tokens ÷ token speed', tool: 'tools: real time', test: 'hidden tests run', penalty: 'failed submission: +30 min' },
     left: hours => `${hours.toFixed(1)} h left`, rate: 'pass rate',
     noSubmit: 'no submission yet', passed: '✓ task passed', passedNote: hours => `run ends at once · ${hours} h of 6 h used`,
-    score: 'Model score = share of passed runs over 46 tasks × 5 rounds (mean@5)',
+    score: 'Model score = average tasks passed over 3 rounds ÷ 46 (avg@3)',
     steps: ['The goal', 'Develop', 'Submit', 'Iterate', 'Hit the goal'],
     narration: [
       'The agent gets a goal: build a Python library from a long spec, starting from an empty skeleton. Whether it is done is decided by the project’s own unit tests, which stay hidden.',
@@ -47,7 +47,7 @@ const copy = {
     legend: { api: '模型调用：输出 token ÷ token 速度', tool: '工具：按真实耗时', test: '跑隐藏测试', penalty: '提交未通过：罚 30 分钟' },
     left: hours => `剩余 ${hours.toFixed(1)} h`, rate: '通过率',
     noSubmit: '还没有提交', passed: '✓ 本题通过', passedNote: hours => `运行立即结束 · 用了 6 h 中的 ${hours} h`,
-    score: '模型得分 = 46 题 × 5 轮中通过的比例（mean@5）',
+    score: '模型得分 = 三轮平均通过题数 ÷ 46（avg@3）',
     steps: ['目标', '开发', '提交', '迭代', '达成目标'],
     narration: [
       'Agent 拿到一个目标：照着一份很长的规格，从空骨架实现一个 Python 库。做没做完，由上游项目自带的单元测试判定，这些测试对 agent 隐藏。',
