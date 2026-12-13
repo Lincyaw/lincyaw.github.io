@@ -5,6 +5,7 @@ import '../public/site/chrome.css'
 import './style.css'
 import { applyAppearance, siteHeader, toggleAppearance } from '../public/site/chrome.js'
 import avatar from './assets/avatar.jpg'
+import aiddPhoto from './assets/aidd-2026.png'
 import { ABOUT, DIRECTIONS, NEWS, PAPERS, PROJECTS, THREADS } from './profile.ts'
 import type { Direction, Paper, Thread } from './profile.ts'
 
@@ -132,7 +133,12 @@ const authorLine = (paper: Paper) => esc(paper.authors).replace(ME, match => `<s
 function talks(): string {
   return `<section class="px-section" id="talks" aria-labelledby="talks-title">
     <div class="px-section__head"><h2 id="talks-title">Talks</h2></div>
-    <a class="px-talk" href="${site.base}fse26-rca/"><span class="px-talk__cover">Slides</span><span class="px-talk__text"><strong>Rethinking the Evaluation of Microservice RCA</strong><span>FSE 2026 · interactive slides</span></span><span class="px-talk__go">Open →</span></a>
+    <a class="px-talk" href="${aiddPhoto}">
+      <img class="px-talk__cover" src="${aiddPhoto}" alt="Aoyang Fang speaking at AIDD 2026" loading="lazy">
+      <span class="px-talk__text"><strong>Invited Talk</strong><span>AIDD 2026</span></span>
+      <span class="px-talk__go">View photo →</span>
+    </a>
+    <a class="px-talk" href="${site.base}fse26-rca/index.html"><span class="px-talk__cover">Slides</span><span class="px-talk__text"><strong>Rethinking the Evaluation of Microservice RCA</strong><span>FSE 2026 · interactive slides</span></span><span class="px-talk__go">Open →</span></a>
   </section>`
 }
 

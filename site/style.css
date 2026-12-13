@@ -109,6 +109,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 
 /* Talks */
 .px-talk { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 18px; background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: inset 0 0 0 2px var(--ink); }
+.px-talk + .px-talk { margin-top: 16px; }
+img.px-talk__cover { object-fit: cover; }
 .px-talk:hover { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), 4px 4px 0 0 var(--ink); }
 .px-talk__cover { display: grid; place-items: center; width: 160px; height: 90px; background: var(--ink); color: var(--bg); font: 12px var(--pixel); text-transform: uppercase; }
 .px-talk__text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; }
@@ -179,6 +181,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
   .px-lead { font-size: 16px; }
   .px-filters { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
   .px-filter { flex: none; }
+  img.px-talk__cover { width: 100%; height: auto; }
   .px-cards { grid-template-columns: minmax(0, 1fr); }
   .px-overlay { align-items: flex-end; padding: 0; }
   .px-dialog { max-height: 92vh; box-shadow: 0 -3px 0 0 var(--ink); }
