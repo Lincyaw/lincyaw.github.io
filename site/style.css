@@ -18,6 +18,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 .px-kicker { margin: 0; color: var(--accent); font: 13px var(--pixel); letter-spacing: 0.06em; text-transform: uppercase; }
 .px-hero h1 { margin: 0; font-size: clamp(2rem, 4.6vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
 .px-lead { margin: 0; max-width: 640px; font-size: 19px; color: var(--muted); }
+.px-job-market { align-self: flex-start; border-left: 4px solid var(--accent); padding-left: 12px; font-size: 18px; }
 .px-portrait { flex: 1 1 260px; display: flex; flex-direction: column; align-items: center; margin: 0; }
 .px-portrait img { width: 260px; height: 260px; object-fit: cover; display: block; box-shadow: var(--frame), 10px 10px 0 0 var(--accent); }
 .px-portrait figcaption { align-self: center; margin-top: 18px; padding: 4px 10px; background: var(--ink); color: var(--bg); font: 11px var(--pixel); text-transform: uppercase; }
