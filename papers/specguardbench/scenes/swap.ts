@@ -79,7 +79,7 @@ export default gsapScene(({ root, gsap, at, total }) => {
       <line x1="440" y1="350" x2="840" y2="350" style="stroke:${C.agent};stroke-width:4" />
       <text class="title" x="640" y="420" text-anchor="middle">SpecGuardBench: Can Coding Agents Construct Reliable</text>
       <text class="title" x="640" y="454" text-anchor="middle">Validation Harnesses from Natural Language Specifications?</text>
-      <text class="byline" x="640" y="512" text-anchor="middle">Zhong, Chen, <tspan style="font-weight:600">Fang</tspan>, Zhang, Tian, Briand, Yu, He · arXiv 2026</text>
+      <text class="byline" x="640" y="512" text-anchor="middle">Zhong, Chen, <tspan style="font-weight:600">Fang</tspan>, Zhang, Tian, Briand, Yu, He · ICLR 2027</text>
       <text class="mono links muted" x="640" y="556" text-anchor="middle">arxiv.org/abs/2610.16870 · github.com/coxhin/SpecGuardBench</text>
     </g>
   `

@@ -43,6 +43,14 @@ export interface Paper {
 
 export const PAPERS: Paper[] = [
   {
+    id: 'specguardbench', venue: "ICLR'27", short: 'SpecGuardBench', at: 2027.0, thread: 'agents',
+    title: 'SpecGuardBench: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications?',
+    authors: 'Zhiqing Zhong, Mingyu Chen, Aoyang Fang, Yuzhong Zhang, Haoye Tian, Lionel Briand, Boxi Yu, Pinjia He',
+    claim: 'Asked to write the checks for a specification, coding agents copy what the reference code does rather than what the specification says.',
+    links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2610.16870' }, { label: 'Code', href: 'https://github.com/coxhin/SpecGuardBench' }, { label: 'Data', href: 'https://huggingface.co/datasets/coxhin/SpecGuardBench' }],
+    chapters: [['0:00', 'Tests pass, the rule breaks', 'tests-pass-the-rule-breaks'], ['0:13', 'An agent writes the checks', 'an-agent-writes-the-checks'], ['0:26', 'Three implementations, one verdict', 'three-implementations-one-verdict'], ['0:39', 'Detection is not faithfulness', 'detection-is-not-faithfulness'], ['0:51', 'Shown the wrong code', 'shown-the-wrong-code']],
+  },
+  {
     id: 'openrca2', venue: "ICLR'27", short: 'OpenRCA 2.0', at: 2027.0, thread: 'agents',
     title: 'OpenRCA 2.0: From Outcome Labels to Causal Process Supervision',
     authors: "Aoyang Fang, Yifan Yang, Jin'ao Shang, Qisheng Lu, Junjielong Xu, Rui Wang, Songhan Zhang, Yuzhong Zhang, Boxi Yu, Pinjia He",
@@ -57,14 +65,6 @@ export const PAPERS: Paper[] = [
     claim: 'Run together, graph-database testers mostly report false positives and duplicates, and many of their tests can never fail because the optimizer gives both queries one plan. GraphWeave filters the first and skips the second, and found 19 confirmed bugs in NeuG.',
     links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2611.07754' }],
     chapters: [['0:00', 'Four thousand reports', 'four-thousand-reports'], ['0:13', 'Both answers are right', 'both-answers-are-right'], ['0:26', 'Two queries, one plan', 'two-queries-one-plan'], ['0:39', 'Learned rules, skipped pairs', 'learned-rules-skipped-pairs'], ['0:52', 'Nineteen bugs in NeuG', 'nineteen-bugs-in-neug']],
-  },
-  {
-    id: 'specguardbench', venue: "arXiv'26", short: 'SpecGuardBench', at: 2026.78, thread: 'agents',
-    title: 'SpecGuardBench: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications?',
-    authors: 'Zhiqing Zhong, Mingyu Chen, Aoyang Fang, Yuzhong Zhang, Haoye Tian, Lionel Briand, Boxi Yu, Pinjia He',
-    claim: 'Asked to write the checks for a specification, coding agents copy what the reference code does rather than what the specification says.',
-    links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2610.16870' }, { label: 'Code', href: 'https://github.com/coxhin/SpecGuardBench' }, { label: 'Data', href: 'https://huggingface.co/datasets/coxhin/SpecGuardBench' }],
-    chapters: [['0:00', 'Tests pass, the rule breaks', 'tests-pass-the-rule-breaks'], ['0:13', 'An agent writes the checks', 'an-agent-writes-the-checks'], ['0:26', 'Three implementations, one verdict', 'three-implementations-one-verdict'], ['0:39', 'Detection is not faithfulness', 'detection-is-not-faithfulness'], ['0:51', 'Shown the wrong code', 'shown-the-wrong-code']],
   },
   {
     id: 'rca-trajectories', venue: "arXiv'26", short: 'RCA agent trajectories', at: 2026.62, thread: 'agents',
@@ -139,6 +139,7 @@ export const PAPERS: Paper[] = [
 ]
 
 export const NEWS: [string, string][] = [
+  ['2026.12', 'SpecGuardBench has been accepted to ICLR 2027! Thanks to my collaborators for building this benchmark with me.'],
   ['2026.12', 'OpenRCA 2.0 has been accepted to ICLR 2027! Many thanks to all my collaborators.'],
   ['2026.11', 'Uncovering Systematic Blind Spots in Graph Database Testing through Integration and Process-Level Analysis is on arXiv; GraphWeave found 19 confirmed bugs in NeuG.'],
   ['2026.10', 'SpecGuardBench: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications? is on arXiv.'],

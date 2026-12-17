@@ -21,7 +21,7 @@
     },
     "tags": [
       "LLM agents",
-      "arXiv'26"
+      "ICLR'27"
     ]
   },
   "sectionOrder": [
@@ -174,7 +174,7 @@
             },
             {
               "type": "text",
-              "text": "arXiv preprint",
+              "text": "ICLR 2027",
               "marks": [
                 {
                   "type": "italic"
@@ -183,7 +183,7 @@
             },
             {
               "type": "text",
-              "text": " 2610.16870, 2026."
+              "text": "."
             }
           ]
         },
@@ -1144,7 +1144,7 @@
         "web"
       ],
       "language": "bibtex",
-      "value": "@misc{zhong2026specguardbench,\n  title         = {{SpecGuardBench}: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications?},\n  author        = {Zhong, Zhiqing and Chen, Mingyu and Fang, Aoyang and Zhang, Yuzhong and Tian, Haoye and Briand, Lionel and Yu, Boxi and He, Pinjia},\n  year          = {2026},\n  eprint        = {2610.16870},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CL},\n  url           = {https://arxiv.org/abs/2610.16870}\n}"
+      "value": "@inproceedings{zhong2027specguardbench,\n  title         = {{SpecGuardBench}: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications?},\n  author        = {Zhong, Zhiqing and Chen, Mingyu and Fang, Aoyang and Zhang, Yuzhong and Tian, Haoye and Briand, Lionel and Yu, Boxi and He, Pinjia},\n  booktitle     = {International Conference on Learning Representations (ICLR)},\n  year          = {2027},\n  eprint        = {2610.16870},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CL},\n  url           = {https://arxiv.org/abs/2610.16870}\n}"
     },
     "swap-credit": {
       "id": "swap-credit",
