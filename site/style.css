@@ -91,7 +91,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 .px-map__years .px-map__track span { position: absolute; transform: translateX(-50%); }
 /* A year begins between two papers: a rule up from its label, across every lane, marks the boundary. */
 .px-map__year::before { content: ''; position: absolute; left: 50%; bottom: 100%; height: calc(var(--lanes) * var(--lane-height)); border-left: 2px dashed var(--line); }
-.px-map__node { position: absolute; top: 50%; transform: translate(-8px, -11px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px; border: 0; background: transparent; cursor: pointer; }
+.px-map__node { position: absolute; top: 50%; transform: translate(-8px, -11px); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 2px; border: 0; background: transparent; cursor: pointer; }
 .px-map__node[data-dim] { opacity: 0.2; }
 .px-map__dot { width: 16px; height: 16px; background: var(--thread); box-shadow: 3px 3px 0 0 var(--ink); }
 .px-map__node[data-active] .px-map__dot { width: 22px; height: 22px; margin: -3px; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink); }

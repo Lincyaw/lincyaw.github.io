@@ -43,6 +43,14 @@ export interface Paper {
 
 export const PAPERS: Paper[] = [
   {
+    id: 'openrca2', venue: "ICLR'27", short: 'OpenRCA 2.0', at: 2027.0, thread: 'agents',
+    title: 'OpenRCA 2.0: From Outcome Labels to Causal Process Supervision',
+    authors: "Aoyang Fang, Yifan Yang, Jin'ao Shang, Qisheng Lu, Junjielong Xu, Rui Wang, Songhan Zhang, Yuzhong Zhang, Boxi Yu, Pinjia He",
+    claim: "A right root cause is not a right diagnosis. OpenRCA 2.0 grades whether an agent's reasoning follows the fault the way it really spread.",
+    links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2606.27154' }],
+    chapters: [['0:00', 'Right answer, skipped step', 'right-answer-skipped-step'], ['0:14', 'The cause is known', 'the-cause-is-known'], ['0:27', 'Following the fault forward', 'following-the-fault-forward'], ['0:45', 'Grading the chain', 'grading-the-chain']],
+  },
+  {
     id: 'graphweave', venue: "arXiv'26", short: 'GraphWeave', at: 2026.85, thread: 'testing',
     title: 'Uncovering Systematic Blind Spots in Graph Database Testing through Integration and Process-Level Analysis',
     authors: 'Tinghan Li, Aoyang Fang, Longbin Lai, Zifan Xie, Hongbo Zhao, Yu Shao, Ying Zhang, Pinjia He',
@@ -66,14 +74,6 @@ export const PAPERS: Paper[] = [
     badge: 'Co-corresponding author',
     links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2608.21310' }],
     chapters: [['0:00', 'It reached the cause, then left', 'it-reached-the-cause-then-left'], ['0:13', 'On the path or off it', 'on-the-path-or-off-it'], ['0:28', 'Three ways to miss', 'three-ways-to-miss'], ['0:44', 'Guarded runs find it', 'guarded-runs-find-it']],
-  },
-  {
-    id: 'openrca2', venue: "arXiv'26", short: 'OpenRCA 2.0', at: 2026.45, thread: 'agents',
-    title: 'OpenRCA 2.0: From Outcome Labels to Causal Process Supervision',
-    authors: "Aoyang Fang, Yifan Yang, Jin'ao Shang, Qisheng Lu, Junjielong Xu, Rui Wang, Songhan Zhang, Yuzhong Zhang, Boxi Yu, Pinjia He",
-    claim: "A right root cause is not a right diagnosis. OpenRCA 2.0 grades whether an agent's reasoning follows the fault the way it really spread.",
-    links: [{ label: 'arXiv', href: 'https://arxiv.org/abs/2606.27154' }],
-    chapters: [['0:00', 'Right answer, skipped step', 'right-answer-skipped-step'], ['0:14', 'The cause is known', 'the-cause-is-known'], ['0:27', 'Following the fault forward', 'following-the-fault-forward'], ['0:45', 'Grading the chain', 'grading-the-chain']],
   },
   {
     id: 'gleaner', venue: "ISSTA'26", short: 'Gleaner', at: 2026.3, thread: 'incident',
@@ -139,6 +139,7 @@ export const PAPERS: Paper[] = [
 ]
 
 export const NEWS: [string, string][] = [
+  ['2026.12', 'OpenRCA 2.0 has been accepted to ICLR 2027! Many thanks to all my collaborators.'],
   ['2026.11', 'Uncovering Systematic Blind Spots in Graph Database Testing through Integration and Process-Level Analysis is on arXiv; GraphWeave found 19 confirmed bugs in NeuG.'],
   ['2026.10', 'SpecGuardBench: Can Coding Agents Construct Reliable Validation Harnesses from Natural Language Specifications? is on arXiv.'],
   ['2026.08', 'Beyond Fault Localization: A Trajectory-Level Study of LLM Agents for Microservice Root Cause Analysis is on arXiv.'],

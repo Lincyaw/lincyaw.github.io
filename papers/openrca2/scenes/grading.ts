@@ -33,7 +33,7 @@ export default defineScene(({ root, at }) => {
   const card = el(svg, 'g')
   el(card, 'rect', { x: 0, y: 620, width: 1280, height: 100, fill: C.ink })
   text(card, 60, 670, 'Check the chain, not the name.', { 'font-size': 34, 'font-weight': 700, fill: C.white })
-  text(card, 1220, 655, 'OpenRCA 2.0', { 'text-anchor': 'end', 'font-size': 26, 'font-weight': 600, fill: C.white })
+  text(card, 1220, 655, 'OpenRCA 2.0 · ICLR 2027', { 'text-anchor': 'end', 'font-size': 26, 'font-weight': 600, fill: C.white })
   text(card, 1220, 690, 'arXiv 2606.27154', { 'text-anchor': 'end', 'font-family': PIXEL, 'font-size': 16, fill: C.line })
 
   return (ms: number) => {

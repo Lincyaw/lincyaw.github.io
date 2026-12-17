@@ -21,7 +21,7 @@
     },
     "tags": [
       "LLM agents",
-      "arXiv'26"
+      "ICLR'27"
     ]
   },
   "sectionOrder": [
@@ -145,7 +145,7 @@
             },
             {
               "type": "text",
-              "text": "arXiv preprint",
+              "text": "ICLR 2027",
               "marks": [
                 {
                   "type": "italic"
@@ -154,7 +154,7 @@
             },
             {
               "type": "text",
-              "text": ", 2026."
+              "text": "."
             }
           ]
         },
@@ -196,7 +196,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "DOI"
+                  "text": "arXiv DOI"
                 }
               ]
             }
@@ -660,7 +660,7 @@
         "web"
       ],
       "language": "bibtex",
-      "value": "@misc{fang2026openrca2,\n  title         = {{OpenRCA} 2.0: From Outcome Labels to Causal Process Supervision},\n  author        = {Fang, Aoyang and Yang, Yifan and Shang, Jin'ao and Lu, Qisheng and Xu, Junjielong and Wang, Rui and Zhang, Songhan and Zhang, Yuzhong and Yu, Boxi and He, Pinjia},\n  year          = {2026},\n  eprint        = {2606.27154},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.AI},\n  doi           = {10.48550/arXiv.2606.27154},\n  url           = {https://arxiv.org/abs/2606.27154}\n}"
+      "value": "@inproceedings{fang2027openrca2,\n  title         = {{OpenRCA} 2.0: From Outcome Labels to Causal Process Supervision},\n  author        = {Fang, Aoyang and Yang, Yifan and Shang, Jin'ao and Lu, Qisheng and Xu, Junjielong and Wang, Rui and Zhang, Songhan and Zhang, Yuzhong and Yu, Boxi and He, Pinjia},\n  booktitle     = {International Conference on Learning Representations (ICLR)},\n  year          = {2027},\n  eprint        = {2606.27154},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.AI},\n  url           = {https://arxiv.org/abs/2606.27154}\n}"
     },
     "grading-the-chain--text-43": {
       "id": "grading-the-chain--text-43",
