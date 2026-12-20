@@ -1,5 +1,7 @@
 import { h } from 'hastscript'
 import { createCssVariablesTheme, createHighlighter } from 'shiki'
+import { resolve } from 'node:path'
+import { presmiumNote } from './blog-presmium.mjs'
 
 /*
  * The MDX vocabulary of the blog. MDX runs on the JSX runtime below, which builds hast instead of React elements, so
@@ -51,6 +53,18 @@ function Section({ id, label, title, children }, context) {
     h('p', { className: 'figure-label' }, label),
     h('h2', { id: `${id}-title` }, title),
     ...children,
+  ])
+}
+
+/** Link to the native page even when the browser cannot show the inline viewer. */
+function Presmium({ src, slides, title }, { dir, lang, preview }) {
+  if (!src) throw new Error('<Presmium> needs a path to index.pmd')
+  const note = presmiumNote(resolve(dir, src), dir, preview)
+  if (slides && !note.slides) throw new Error(`${src}: enable slides in metadata.renderers to embed a presentation`)
+  const link = slides ? note.slides : note.link
+  return h('figure', { className: slides ? 'presmium-figure presmium-figure--slides' : 'presmium-figure' }, [
+    h('iframe', { src: link.href + '?presmium-embed', title: note.cards.en.title, loading: 'lazy', allowFullScreen: true }),
+    h('figcaption', [h('a', { ...link, target: '_blank', rel: 'noopener noreferrer' }, title || note.cards[lang].title)]),
   ])
 }
 
@@ -217,6 +231,7 @@ const C = ({ id, children }) => h('a', { className: 'concept-ref', href: `#conce
 export function components(context) {
   return {
     Section: props => Section(props, context),
+    Presmium: props => Presmium(props, context),
     Explainer: ({ children }) => h('section', { className: 'article-explainer' }, children),
     Figure,
     Panels,

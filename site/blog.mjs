@@ -1,5 +1,6 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, watch, writeFileSync } from 'node:fs'
+import { basename, dirname, extname, join, resolve, sep } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createServer } from 'node:http'
 import { evaluate } from '@mdx-js/mdx'
 import remarkGfm from 'remark-gfm'
@@ -7,9 +8,11 @@ import { h } from 'hastscript'
 import { toHtml } from 'hast-util-to-html'
 import { parse as parseYaml } from 'yaml'
 import * as runtime from './blog-components.mjs'
+import { presmiumNote, skippedDirectory } from './blog-presmium.mjs'
 
 /*
- * Builds the blog from blog/<slug>/index.{en,zh}.mdx into public/blog/<slug>/index.html and public/blogs.html.
+ * Builds public/blogs.html from MDX and Presmium notes in blog/<slug>/. Presmium owns the pages of index.pmd
+ * documents. Only MDX articles and their assets are written to public/blog/<slug>/ by this script.
  * The two languages are written as separate files with the same structure; this script renders each and merges them
  * into one page whose text is <span lang="en">…</span><span lang="zh">…</span> pairs, switched by public/blog/blog.js.
  * `--watch` rebuilds on every change under blog/ and reloads open blog pages: the pages it writes then carry a small
@@ -19,10 +22,13 @@ import * as runtime from './blog-components.mjs'
 
 const root = new URL('../', import.meta.url)
 const path = relative => fileURLToPath(new URL(relative, root))
+const coverDir = path('public/blog/_covers/')
+const headerDir = path('public/blog/_headers/')
+const preview = process.argv.includes('--watch')
 const LANGS = ['en', 'zh']
 const WORDS = {
-  en: { back: '← Blog', blog: 'Blog', read: 'Read the visual note', usedBy: 'Used by', usedBySuffix: '' },
-  zh: { back: '← 博客', blog: '博客', read: '阅读图解', usedBy: '被', usedBySuffix: ' 使用' },
+  en: { back: '← Blog', blog: 'Blog', read: 'Read the visual note', slides: 'Slides', usedBy: 'Used by', usedBySuffix: '' },
+  zh: { back: '← 博客', blog: '博客', read: '阅读图解', slides: '幻灯片', usedBy: '被', usedBySuffix: ' 使用' },
 }
 // Attributes that may differ between the languages: the Chinese value goes to `<name>-zh`, or is dropped.
 const TRANSLATED = { detail: 'detail-zh', caption: 'caption-zh', ariaLabel: null, alt: null }
@@ -38,10 +44,10 @@ function frontmatter(source) {
   return match ? { data: parseYaml(match[1]) ?? {}, body: source.slice(match[0].length) } : { data: {}, body: source }
 }
 
-async function render(file) {
+async function render(file, lang) {
   const { data, body } = frontmatter(readFileSync(file, 'utf8'))
-  const context = { jumps: [] }
-  const { default: Content } = await evaluate(body, { ...runtime, remarkPlugins: [remarkGfm], rehypePlugins: [rehypeCodeMeta], baseUrl: new URL(`file://${file}`) })
+  const context = { jumps: [], dir: dirname(file), lang, preview }
+  const { default: Content } = await evaluate(body, { ...runtime, remarkPlugins: [remarkGfm], rehypePlugins: [rehypeCodeMeta], baseUrl: pathToFileURL(file) })
   const nodes = [Content({ components: runtime.components(context) })].flat(Infinity)
   linkConcepts(nodes)
   return { data, context, body: nodes }
@@ -178,7 +184,13 @@ function head({ title, description, ogTitle, ogDescription, type, date, depth })
 // Set in watch mode: the port of the live-reload stream that the generated pages listen to.
 let reloadPort = 0
 const reloadScript = () => reloadPort
-  ? `\n  <script>new EventSource('http://127.0.0.1:${reloadPort}/').onmessage = () => location.reload()</script>`
+  ? `\n  <script>
+    new EventSource('http://127.0.0.1:${reloadPort}/').onmessage = () => {
+      // Free the live viewers' streaming connections before requesting the next page.
+      document.querySelectorAll('.presmium-figure iframe').forEach(frame => frame.remove())
+      location.reload()
+    }
+  </script>`
   : ''
 
 const tail = () => `
@@ -187,10 +199,19 @@ const tail = () => `
 </html>
 `
 
-const languageSwitch = () => h('div', { className: 'language-switch', role: 'group', 'aria-label': 'Language' }, [
-  h('button', { type: 'button', 'data-language': 'en', 'aria-pressed': 'true' }, 'EN'),
-  h('button', { type: 'button', 'data-language': 'zh', 'aria-pressed': 'false' }, '中文'),
-])
+function languageSwitch(editions, current) {
+  if (editions?.length === 1) return null
+  return h('div', { className: 'language-switch', role: 'group', 'aria-label': 'Language' }, LANGS.map(lang => {
+    const label = lang === 'en' ? 'EN' : '中文'
+    if (!editions) return h('button', { type: 'button', 'data-language': lang, 'aria-pressed': String(lang === 'en') }, label)
+    const page = editions.find(other => other.tag.toLowerCase().split('-')[0] === lang)
+    if (!page) return null
+    return h('a', {
+      href: (current.dir ? '../' : './') + page.dir, hrefLang: page.tag,
+      'aria-current': page === current ? 'page' : undefined,
+    }, label)
+  }))
+}
 
 function adoptionBadge(lang, adoption, base = './') {
   if (!adoption) return null
@@ -204,13 +225,11 @@ function adoptionBadge(lang, adoption, base = './') {
   ])
 }
 
-function articleMain(lang, page, shared) {
-  const { data, context, body } = page
-  const links = data.links ?? shared.links ?? []
-  return h('main', { id: 'main', className: 'article-shell', 'data-page-title': true }, [
+function articleHeading(lang, data, shared, jumps, up = '../../', actions = languageSwitch()) {
+  return [
     h('div', { className: 'blog-topline article-topline' }, [
-      h('a', { className: 'article-back', href: '../../blogs.html', 'data-blog-link': true }, WORDS[lang].back),
-      languageSwitch(),
+      h('a', { className: 'article-back', href: up + 'blogs.html', 'data-blog-link': true }, WORDS[lang].back),
+      actions,
     ]),
     h('header', { className: 'article-head' }, [
       h('div', { className: 'article-kicker' }, [
@@ -218,10 +237,18 @@ function articleMain(lang, page, shared) {
         adoptionBadge(lang, shared.adoption),
       ]),
       h('h1', lines(data.title)),
-      h('p', { className: 'article-dek' }, data.dek),
-      h('div', { className: 'article-byline' }, [h('strong', 'Aoyang Fang'), h('time', { dateTime: shared.date }, dotted(shared.date))]),
-      context.jumps.length ? h('nav', { className: 'article-jumps', 'aria-label': 'In this note' }, context.jumps.map(jump => h('a', { href: `#${jump.id}` }, jump.label))) : null,
+      data.dek ? h('p', { className: 'article-dek' }, data.dek) : null,
+      h('div', { className: 'article-byline' }, [h('strong', 'Aoyang Fang'), shared.date ? h('time', { dateTime: shared.date }, dotted(shared.date)) : null]),
+      jumps.length ? h('nav', { className: 'article-jumps', 'aria-label': 'In this note' }, jumps.map(jump => h('a', { href: `#${jump.id}` }, jump.label))) : null,
     ]),
+  ]
+}
+
+function articleMain(lang, page, shared) {
+  const { data, context, body } = page
+  const links = data.links ?? shared.links ?? []
+  return h('main', { id: 'main', className: 'article-shell', 'data-page-title': true }, [
+    ...articleHeading(lang, data, shared, context.jumps),
     h('div', { className: 'article-body' }, [
       ...body,
       links.length ? h('footer', { className: 'article-end' }, [h('div', { className: 'note-actions' }, links.map(link => {
@@ -241,16 +268,20 @@ function indexMain(lang, notes) {
     h('div', { className: 'blog-topline' }, [languageSwitch()]),
     h('header', { className: 'blog-intro' }, [h('h1', WORDS[lang].blog)]),
     ...notes.map(note => {
-      const { data } = note.pages[lang]
-      const href = `./blog/${note.slug}/index.html`
+      const data = note.cards[lang]
+      const summary = data.summary || note.cards.en.summary || note.cards.zh.summary
+      const { date, adoption } = note.shared
       return h('article', { className: 'featured-note', 'aria-labelledby': `${note.slug}-title` }, [
-        h('div', { className: 'featured-note__media' }, note.cover ? [raw(note.cover)] : []),
+        note.cover ? h('div', { className: 'featured-note__media' }, [note.cover]) : null,
         h('div', { className: 'featured-note__body' }, [
-          h('div', { className: 'note-meta' }, [h('span', { className: 'note-topic' }, data.topic), h('time', { dateTime: note.shared.date }, dotted(note.shared.date))]),
-          adoptionBadge(lang, note.shared.adoption, `./blog/${note.slug}/`),
-          h('h2', { id: `${note.slug}-title` }, [h('a', { href, 'data-blog-link': true }, lines(data.title))]),
-          h('p', data.summary),
-          h('div', { className: 'note-actions' }, [h('a', { className: 'blog-button blog-button--primary', href, 'data-blog-link': true }, WORDS[lang].read)]),
+          h('div', { className: 'note-meta' }, [h('span', { className: 'note-topic' }, data.topic), date ? h('time', { dateTime: date }, dotted(date)) : null]),
+          adoptionBadge(lang, adoption, `./blog/${note.slug}/`),
+          h('h2', { id: `${note.slug}-title` }, [h('a', note.link, lines(data.title))]),
+          summary ? h('p', summary) : null,
+          h('div', { className: 'note-actions' }, [
+            h('a', { className: 'blog-button blog-button--primary', ...note.link }, WORDS[lang].read),
+            note.slides ? h('a', { className: 'blog-text-link', ...note.slides }, WORDS[lang].slides) : null,
+          ]),
         ]),
       ])
     }),
@@ -266,40 +297,129 @@ function page(headHtml, mains, titles) {
 
 // ---- Build ---------------------------------------------------------------------------------------------------
 
+async function mdxNote(slug, dir, out) {
+  const pages = {}
+  for (const lang of LANGS) {
+    const file = join(dir, `index.${lang}.mdx`)
+    if (!existsSync(file)) throw new Error(`blog/${slug}: index.${lang}.mdx is missing`)
+    pages[lang] = await render(file, lang)
+  }
+  const shared = pages.en.data
+  if (!shared.date) throw new Error(`blog/${slug}: index.en.mdx needs a date`)
+  const mains = Object.fromEntries(LANGS.map(lang => [lang, articleMain(lang, pages[lang], shared)]))
+  const titles = Object.fromEntries(LANGS.map(lang => [lang, pages[lang].data.pageTitle]))
+  let html
+  try {
+    html = page(head({
+      title: `${shared.pageTitle} | Aoyang Fang`, ogTitle: shared.pageTitle, description: shared.description,
+      ogDescription: shared.ogDescription, type: 'article', date: shared.date, depth: 2,
+    }), mains, titles)
+  } catch (error) {
+    throw new Error(`blog/${slug}: the English and Chinese files do not match.\n${error.message}`)
+  }
+  rmSync(out, { recursive: true, force: true })
+  // A nested Presmium document owns its whole directory, including its sources and private working files.
+  cpSync(dir, out, { recursive: true, filter: file => {
+    const name = basename(file)
+    return !skippedDirectory(name) && !/\.(mdx|pmd)$/.test(name) && !['cover.svg', 'blog.yaml'].includes(name)
+      && !existsSync(join(file, 'index.pmd'))
+  } })
+  writeFileSync(join(out, 'index.html'), html)
+  return {
+    cards: { en: pages.en.data, zh: pages.zh.data }, shared,
+    link: { href: `./blog/${encodeURIComponent(slug)}/index.html`, 'data-blog-link': true },
+  }
+}
+
+function publication(dir) {
+  const file = join(dir, 'blog.yaml')
+  if (!existsSync(file)) return {}
+  const { date, order, jumps } = parseYaml(readFileSync(file, 'utf8')) ?? {}
+  if (date !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) {
+    throw new Error(`${file}: date must be YYYY-MM-DD`)
+  }
+  if (order !== undefined && !Number.isFinite(order)) throw new Error(`${file}: order must be a number`)
+  return { date, order, jumps }
+}
+
+// Each PMD edition keeps its own URL. Give the reader the same heading as an MDX post,
+// with links to real editions only and anchors from the original Presmium sections.
+function presmiumHeaders(slug, note) {
+  const { editions } = note
+  const headers = {}
+  for (const edition of editions) {
+    const { metadata, sectionOrder, sections } = edition.doc
+    const lang = edition.tag.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+    const base = edition.dir ? '../' : './'
+    const jumps = sectionOrder.map(id => ({ id, label: note.shared.jumps?.[lang]?.[id] ?? sections[id].title })).filter(jump => jump.label)
+    const links = h('div', { className: 'note-actions' }, [
+      note.slides ? h('a', { className: 'blog-button', href: (edition.slidesDir === edition.dir ? './' : base) + 'slides/' }, WORDS[lang].slides) : null,
+      languageSwitch(editions, edition),
+    ])
+    const data = { title: metadata.title, eyebrow: metadata.tags?.join(' · ') || note.cards[lang].topic, dek: metadata.description }
+    const heading = articleHeading(lang, data, note.shared, jumps, base + '../../', links)
+    headers[edition.tag] = toHtml(h('div.article-shell', heading))
+  }
+  mkdirSync(headerDir, { recursive: true })
+  writeFileSync(join(headerDir, slug + '.json'), JSON.stringify(headers))
+}
+
+function noteCover(dir, slug, asset) {
+  const svg = join(dir, 'cover.svg')
+  if (existsSync(svg)) return raw(readFileSync(svg, 'utf8').trim())
+  if (asset?.kind !== 'image') return
+  let src = asset.location
+  if (!/^https?:\/\//.test(src)) {
+    const file = realpathSync(resolve(dir, src))
+    if (!file.startsWith(realpathSync(dir) + sep) || !/^\.(avif|gif|jpe?g|png|svg|webp)$/i.test(extname(file))) {
+      throw new Error(`blog/${slug}: expected a local cover image within the note`)
+    }
+    const name = slug + extname(file)
+    mkdirSync(coverDir, { recursive: true })
+    copyFileSync(file, join(coverDir, name))
+    src = './blog/_covers/' + encodeURIComponent(name)
+  }
+  return h('img', { src, alt: '', loading: 'lazy' })
+}
+
 async function build() {
   const source = path('blog/')
-  const slugs = existsSync(source) ? readdirSync(source, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name) : []
+  const entries = existsSync(source) ? readdirSync(source, { withFileTypes: true }) : []
   const notes = []
-  for (const slug of slugs) {
-    const dir = `${source}${slug}/`
-    const pages = {}
-    for (const lang of LANGS) {
-      const file = `${dir}index.${lang}.mdx`
-      if (!existsSync(file)) throw new Error(`blog/${slug}: index.${lang}.mdx is missing`)
-      pages[lang] = await render(file)
+  // Only the generated index uses these covers.
+  rmSync(coverDir, { recursive: true, force: true })
+  for (const entry of entries) {
+    const slug = entry.name
+    if (!entry.isDirectory() || skippedDirectory(slug)) continue
+    if (['components', '_covers', '_headers', 'blog.js', 'blog.css', 'README.md'].includes(slug)) throw new Error(`blog/${slug}: reserved name`)
+    const dir = join(source, slug)
+    const out = join(path('public/blog/'), slug)
+    const file = join(dir, 'index.pmd')
+    const hasMdx = LANGS.some(lang => existsSync(join(dir, `index.${lang}.mdx`)))
+    let note
+    if (existsSync(file)) {
+      if (hasMdx) {
+        throw new Error(`blog/${slug}: MDX and index.pmd would publish to the same URL. Move the Presmium document to a subdirectory to embed it.`)
+      }
+      note = presmiumNote(file, path('.'), preview)
+      note.shared = publication(dir)
+      presmiumHeaders(slug, note)
+      // Remove the old generated page and assets if an article changed from MDX to Presmium.
+      if (existsSync(join(out, 'index.html'))) rmSync(out, { recursive: true })
+    } else {
+      if (!hasMdx) throw new Error(`blog/${slug}: expected index.pmd or index.en.mdx and index.zh.mdx`)
+      note = await mdxNote(slug, dir, out)
     }
-    const shared = pages.en.data
-    if (!shared.date) throw new Error(`blog/${slug}: index.en.mdx needs a date`)
-    const cover = existsSync(`${dir}cover.svg`) ? readFileSync(`${dir}cover.svg`, 'utf8').trim() : ''
-    const out = path(`public/blog/${slug}/`)
-    rmSync(out, { recursive: true, force: true })
-    cpSync(dir, out, { recursive: true, filter: file => !/(?:^|\/)(index\.\w+\.mdx|cover\.svg)$/.test(file) })
-    const mains = Object.fromEntries(LANGS.map(lang => [lang, articleMain(lang, pages[lang], shared)]))
-    const titles = Object.fromEntries(LANGS.map(lang => [lang, pages[lang].data.pageTitle]))
-    let html
-    try {
-      html = page(head({
-        title: `${shared.pageTitle} | Aoyang Fang`, ogTitle: shared.pageTitle, description: shared.description,
-        ogDescription: shared.ogDescription, type: 'article', date: shared.date, depth: 2,
-      }), mains, titles)
-    } catch (error) {
-      throw new Error(`blog/${slug}: the English and Chinese files do not match.\n${error.message}`)
-    }
-    mkdirSync(out, { recursive: true })
-    writeFileSync(`${out}index.html`, html)
-    notes.push({ slug, pages, shared, cover })
+    notes.push({ ...note, slug, cover: noteCover(dir, slug, note.coverAsset) })
   }
-  notes.sort((a, b) => String(b.shared.date).localeCompare(String(a.shared.date)) || (a.shared.order ?? 0) - (b.shared.order ?? 0))
+  // Keep headings available to live readers while the next build is in progress.
+  if (existsSync(headerDir)) {
+    const headings = new Set(notes.filter(note => note.editions).map(note => note.slug + '.json'))
+    for (const file of readdirSync(headerDir)) {
+      if (file.endsWith('.json') && !headings.has(file)) rmSync(join(headerDir, file))
+    }
+  }
+  notes.sort((a, b) => String(b.shared.date ?? '').localeCompare(a.shared.date ?? '') || (a.shared.order ?? 0) - (b.shared.order ?? 0))
   const mains = Object.fromEntries(LANGS.map(lang => [lang, indexMain(lang, notes)]))
   writeFileSync(path('public/blogs.html'), page(head({
     title: 'Blog | Aoyang Fang', ogTitle: 'Blog | Aoyang Fang', description: 'Blog of Aoyang Fang.', type: 'website', depth: 0,
@@ -318,7 +438,7 @@ async function run() {
   }
 }
 
-if (process.argv.includes('--watch')) {
+if (preview) {
   // Open pages subscribe to this server-sent event stream; every finished rebuild tells them to reload.
   const clients = new Set()
   const server = createServer((request, response) => {

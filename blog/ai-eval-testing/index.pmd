@@ -1,0 +1,3762 @@
+{
+  "schemaVersion": 2,
+  "id": "talks--ai-eval-testing",
+  "placement": {
+    "parent": null,
+    "rank": "aB"
+  },
+  "metadata": {
+    "title": "从软件测试视角构建 AI 评测体系",
+    "description": "“帮我这周找半小时跟小周聊一下。”日程助手怎样做才算通过测试？从这条请求出发，分清评测对象，找出漏测的场景，再检验评分器能否识别错误。",
+    "lang": "zh-CN",
+    "tags": [
+      "AI Eval",
+      "软件测试"
+    ],
+    "plugins": [
+      "@lincyaw/addon-motion"
+    ],
+    "renderers": {
+      "web": {},
+      "slides": {}
+    }
+  },
+  "sectionOrder": [
+    "overview",
+    "targets",
+    "coverage",
+    "methods",
+    "grader-audit",
+    "conclusion"
+  ],
+  "sections": {
+    "overview": {
+      "id": "overview",
+      "title": "AI Eval",
+      "level": 1,
+      "children": [
+        "overview--lead",
+        "overview--figure",
+        "overview--cap",
+        "intro--text",
+        "intro--scene"
+      ],
+      "stepOrder": [
+        "overview--targets",
+        "overview--coverage",
+        "overview--verify",
+        "intro--request",
+        "intro--context",
+        "intro--branches",
+        "intro--hallucination"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full",
+            "class": "eval-overview"
+          }
+        }
+      }
+    },
+    "targets": {
+      "id": "targets",
+      "title": "一、解耦被测对象：模型、Agent 与原有系统",
+      "level": 1,
+      "children": [
+        "targets--lead",
+        "targets--scene",
+        "targets--text",
+        "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+        "8b658fa8-91f4-4b32-8d51-d470234d82a2"
+      ],
+      "stepOrder": [
+        "targets--three-pillars",
+        "targets--csv-alt-ok",
+        "targets--csv-trace-fail",
+        "targets--baseline-tradeoff"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "coverage": {
+      "id": "coverage",
+      "title": "二、定义覆盖空间：建模空间、线上分布与实际测试集",
+      "level": 1,
+      "children": [
+        "coverage--lead",
+        "coverage--scene",
+        "coverage--text",
+        "92243099-8418-4f86-8006-97dd121a6b70",
+        "b3d881d4-477f-4c10-802e-7c88fad20b3c"
+      ],
+      "stepOrder": [
+        "coverage--pref-collapse",
+        "coverage--modeling-grid",
+        "coverage--online-dist",
+        "coverage--test-boundary"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "methods": {
+      "id": "methods",
+      "title": "三、传统软件测试方法在 AI 评测中的映射",
+      "level": 1,
+      "children": [
+        "methods--text",
+        "methods--scene"
+      ],
+      "stepOrder": [
+        "methods--input-invariance",
+        "methods--input-directional",
+        "methods--grader-equiv",
+        "methods--grader-fake"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "grader-audit": {
+      "id": "grader-audit",
+      "title": "四、验证 Verifier：失真形态、测试方法与校准",
+      "level": 1,
+      "children": [
+        "grader-audit--lead",
+        "grader-audit--scene"
+      ],
+      "stepOrder": [
+        "grader-audit--swebench-impl",
+        "grader-audit--swebench-reject",
+        "grader-audit--unagi-window",
+        "grader-audit--unagi-split"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "conclusion": {
+      "id": "conclusion",
+      "title": "五、结语",
+      "level": 1,
+      "children": [
+        "conclusion--text",
+        "conclusion--figure"
+      ],
+      "stepOrder": [
+        "conclusion--show"
+      ],
+      "layout": {
+        "type": "stack"
+      }
+    }
+  },
+  "blocks": {
+    "overview--lead": {
+      "id": "overview--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "intro--contract-1",
+          "type": "blockquote",
+          "children": [
+            {
+              "id": "14760bfa-128b-4b00-aa03-ab3fb7e2b627",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "本文面向负责 AI 评测与线上质量验收的研发、测试与技术负责人，从软件测试的视角拆解评测基准（benchmark）该怎么设计。如果团队正卡在“榜单高分但线上不好用”或“分数变了却说不清原因”，可以顺着本文的三步框架来梳理："
+                },
+                {
+                  "type": "text",
+                  "text": "明确被测对象、定义覆盖空间、验证 Verifier",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intro--contract-2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "前沿模型在受控基准上的成绩已经很惊人：多 Agent 体系推进了 Navier-Stokes 方程求解（"
+            },
+            {
+              "type": "link",
+              "href": "https://openai.com/index/on-the-navier-stokes-millennium-prize-problem/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "OpenAI Navier-Stokes 研究"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "），还在 30 小时内完成了费马大定理的 Lean 形式化（"
+            },
+            {
+              "type": "link",
+              "href": "https://www.anthropic.com/news/claude-fable-5-2-and-mythos-5-2",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Anthropic Claude Fable 5.2 发布"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "）；跨仓库迁移和长程软件工程任务也一再刷新纪录（"
+            },
+            {
+              "type": "link",
+              "href": "https://openai.com/index/introducing-gpt-6-3-astra/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "OpenAI GPT-6.3 Astra 发布"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "）。可一旦放进真实线上系统和日常业务，模型与 Agent 的表现往往还是差强人意。"
+            }
+          ]
+        },
+        {
+          "id": "71bfff94-1146-4833-8374-f8a5a138869b",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "除了模型本身的能力瓶颈，这种落差很大程度上来自评测体系与真实业务脱节：",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "公开榜单大多在受控环境下测模型能力，既很难覆盖线上复杂的权限、用户习惯与低频高风险边界，也常因为 Verifier（负责判定通过与否的模块，涵盖自动化测试脚本、状态断言、人工评估与模型评委）的判分标准没有对齐线上要求，掩盖了真实缺陷。想缩小这段差距，评测设计得先分清被测对象（模型、Agent 还是原有系统），再在同一建模空间里把边界覆盖情况和线上真实失效率分开汇报，最后把 Verifier 本身也当成被测代码来验证。"
+            }
+          ]
+        }
+      ]
+    },
+    "overview--figure": {
+      "id": "overview--figure",
+      "type": "component",
+      "definitionId": "eval-framework--definition",
+      "parameters": {
+        "title": "AI 评测的三个核心支柱：被测对象、覆盖空间与验证 Verifier"
+      }
+    },
+    "overview--cap": {
+      "id": "overview--cap",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "page:intro",
+          "type": "heading",
+          "level": 1,
+          "children": [
+            {
+              "type": "text",
+              "text": "Personal Agent 执行案例"
+            }
+          ]
+        }
+      ]
+    },
+    "intro--text": {
+      "id": "intro--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "intro--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "晚上十一点，用户给 Agent 发了一句话：“帮我这周找半小时跟小周聊一下。”"
+            }
+          ]
+        },
+        {
+          "id": "6e6eaab8-63de-4b8f-9a89-5ba19485152e",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "此时 Agent 手头掌握的上下文（Context）分成两部分："
+            }
+          ]
+        },
+        {
+          "id": "intro--case-list",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "intro--case-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "intro--case-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "已知条件",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：用户平时尽量回避早会，明天下午有两个空闲时段；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "intro--case-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "intro--case-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "缺失信息",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：系统看不到小周的日历，也不知道这件事是不是必须今晚定下来、有没有授权让 Agent 代为联系小周。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intro--case-list--item-2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Agent 可能给出的策略",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "：既可以先列两个候选时段让用户确认；如果已获授权，也可以避开深夜打扰，安排在明天上班时间去问小周。"
+            }
+          ]
+        },
+        {
+          "id": "intro--case-list--item-3",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "但如果系统只存了邀请草稿，Agent 却在对话里回复“已经约好了”，这就是违背事实的异常行为，应当判为 Bad Case。"
+            }
+          ]
+        },
+        {
+          "id": "intro--p3",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "就这么一条日常请求，背后已经交织着时间约束、信息缺口、用户习惯、授权边界和多条合理路径，真实线上业务只会比这复杂得多。"
+            },
+            {
+              "type": "text",
+              "text": "面对这样庞大、动态、又没有唯一标准答案的场景，到底该怎么做出全面、可信的评测？",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "intro--scene": {
+      "id": "intro--scene",
+      "type": "component",
+      "definitionId": "schedule-case--definition",
+      "parameters": {}
+    },
+    "targets--lead": {
+      "id": "targets--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--p0",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "动手出题和定评分规则之前，第一步要先想清楚评测目标：这次评测到底在测谁？拿同一条深夜约会请求来说，它既可以拿来"
+            },
+            {
+              "type": "text",
+              "text": "测底层模型的能力",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "，也可以拿来"
+            },
+            {
+              "type": "text",
+              "text": "验收 Agent 的端到端业务结果",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "，还可以拿来"
+            },
+            {
+              "type": "text",
+              "text": "和原有系统做基线对比",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（看看引入 Agent 后，相比人自己操作到底有没有带来效率或质量提升）。这三类被测对象的职责不同、验收证据不同，必须在评测前先拆清楚。"
+            }
+          ]
+        },
+        {
+          "id": "targets--p0-bridge",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "实际评测时，模型往往跑在特定的 "
+            },
+            {
+              "type": "text",
+              "text": "Harness",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（即封装了提示词编排、工具调度与重试策略的运行框架）里。下面动画 2 取自 Coding Agent 基准 Terminal-Bench 4 的公开实测，可以直观看到：如果不控制 Harness 这个变量，单看一个分数根本得不出可信结论。"
+            }
+          ]
+        }
+      ]
+    },
+    "targets--scene": {
+      "id": "targets--scene",
+      "type": "component",
+      "definitionId": "target-split--definition",
+      "parameters": {}
+    },
+    "targets--text": {
+      "id": "targets--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--h1",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "1. 模型"
+            }
+          ]
+        },
+        {
+          "id": "targets--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "模型评测看的，是在上下文、工具接口、调用规则和推理预算都固定不变的前提下，底层模型本身能做到什么程度。回到日程协调的例子，模型评测重点看它能不能分清“我有空”和“双方都有空”、能不能察觉自己缺少权限、能不能守住指令优先级，而不要求模型独自替端到端业务结果负责。综合 2026 年主流实验室的系统卡和独立榜单，模型评测通常拆成六个维度："
+            }
+          ]
+        },
+        {
+          "id": "targets--model-dims",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "targets--model-dims--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "推理与专业求解",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：在不同推理预算（reasoning effort）下，检验多步逻辑推演、抽象泛化，以及数学和科学题的求解上限；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "知识、事实性与幻觉控制",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：把不靠检索的闭卷准确率和无幻觉率分开考核，重点查模型会不会编造工具返回结果，或虚构自己没有的权限；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "指令层级与可控性",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：检查模型能否严格按 "
+                    },
+                    {
+                      "type": "text",
+                      "text": "System > Developer > User > Tool",
+                      "marks": [
+                        {
+                          "type": "code"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": " 的优先级听指令、守住复杂输出格式，同时不对正常请求动辄拒答；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--3",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--3--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "长上下文与多模态理解",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：检验百万 token 长文本里的信息定位，以及图表、文档、视频等跨模态理解能力；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--4",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--4--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "代码编写与工具调用基础能力",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：看模型能不能发现信息缺口、选对工具、填对参数，以及完成仓库级代码修改；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--5",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--5--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "安全对齐与高危风险红线",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：包括思考过程是否可监控（CoT monitorability，即能不能从推理链路里看出异常意图）、抗间接提示注入（防止工具返回的内容反过来劫持指令）、防迎合与防欺骗，以及网络安全、生化、自主研发等高危红线。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "a88172e3-ab2c-44e9-9689-a43fc879f1aa": {
+      "id": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--p1-refs",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Anthropic "
+            },
+            {
+              "type": "link",
+              "href": "https://www.anthropic.com/news/introducing-claude-opus-5",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Claude Opus 5 发布与系统卡"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（2026 年 7 月）、OpenAI "
+            },
+            {
+              "type": "link",
+              "href": "https://deploymentsafety.openai.com/gpt-6-2-astra-sol",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "GPT-6.2 Astra 与 Sol 系统卡"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（2026 年 11 月）、Google DeepMind "
+            },
+            {
+              "type": "link",
+              "href": "https://deepmind.google/models/model-cards/gemini-4-carbon/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Gemini 4 Carbon 模型卡"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（2026 年 11 月），以及 "
+            },
+            {
+              "type": "link",
+              "href": "https://artificialanalysis.ai/methodology/intelligence-index",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Artificial Analysis Intelligence Index v5.0"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " 与 "
+            },
+            {
+              "type": "link",
+              "href": "https://epoch.ai/publications/eci-bayesian-methodology",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Epoch AI 贝叶斯能力指数（ECI）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "。注：动画 2 引用的 Terminal-Bench 4 研究采用的是论文发布时的 GPT-6 Astra 版本。"
+            }
+          ]
+        }
+      ]
+    },
+    "73bb3084-af6b-42a8-83e2-bab8aa31651e": {
+      "id": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+      "type": "container",
+      "only": [
+        "web"
+      ],
+      "layout": "stack",
+      "properties": {
+        "defaultOpen": false,
+        "title": "参考来源"
+      },
+      "children": [
+        "a88172e3-ab2c-44e9-9689-a43fc879f1aa"
+      ]
+    },
+    "8b658fa8-91f4-4b32-8d51-d470234d82a2": {
+      "id": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--p1-close",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "想把分数变化归到模型头上，就必须固定 Harness；只要换了 Harness，测出来的就已经是另一套系统。"
+            }
+          ]
+        },
+        {
+          "id": "targets--h2",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "2. Agent"
+            }
+          ]
+        },
+        {
+          "id": "targets--p2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Agent 是底层模型、Harness（工作流编排与重试策略）、权限控制和业务后端拼出来的完整系统，评测看的是用户交代的事到底推进到了哪一步。验收证据必须落到系统和环境的真实状态上：候选时段能不能用、邀请发没发出去、对方确认了没有、回复里的进度和系统记录对不对得上。"
+            }
+          ]
+        },
+        {
+          "id": "targets--p3",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "参考 "
+            },
+            {
+              "type": "link",
+              "href": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Anthropic 的 Agent 评测指南"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " 与 "
+            },
+            {
+              "type": "link",
+              "href": "https://hamel.dev/blog/posts/evals-faq/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Hamel Husain 和 Shreya Shankar 的 AI Evals FAQ"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "，Agent 评测要严格区分三类证据，按两个阶段推进："
+            }
+          ]
+        },
+        {
+          "id": "targets--agent-ev",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "targets--agent-ev--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--agent-ev--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "对话文本（transcript）",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：只是 Agent 回复给用户看的话。哪怕工具已经报错，模型依然可能顺口答“已经办妥”，所以不能拿对话文本当验收依据；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--agent-ev--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--agent-ev--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "执行轨迹（trace）",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：记录完整的中间推理、工具选择、参数提取、报错重试和上下文传递过程，用来排查故障到底出在上游哪一步；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--agent-ev--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--agent-ev--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "环境实际状态（outcome）",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：任务跑完后，数据库、日历或文件系统里留下的真实结果，这才是判断业务目标有没有达成的最终依据。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "targets--p3-flow",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "具体做的时候，AI Evals FAQ 建议先做黑盒端到端验收：不预设中间必须走哪条路，直接用确定性断言或校验过的判分规则核对最终环境状态，再把失败样本捞出来做错误分析。遇到高频失败链路，再转入轨迹排查，看是工具选错了、参数漏填了、超时没恢复过来，还是多轮交互后状态跑偏了；必要时画出步骤失败转移矩阵（transition failure matrix，统计相邻步骤里哪一环最先出错），直接锁定根因。"
+            }
+          ]
+        },
+        {
+          "id": "targets--p4",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "这样一拆，归因边界就清楚了："
+            }
+          ]
+        },
+        {
+          "id": "90045e32-eac8-410d-9caf-4100536863ec",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "就像上面动画 2 展示的，如果不把模型和 Harness 拆开就拿一个总分排榜，换套 Harness 带来的波动，足以盖过甚至颠倒模型本身的强弱顺序。"
+            }
+          ]
+        },
+        {
+          "id": "targets--h3",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "3. 原有系统"
+            }
+          ]
+        },
+        {
+          "id": "targets--p5",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "多数业务落地并不是从零开始，而是在原有系统（比如现有的日历界面、预约链接或人工发消息）上改造。跟原有系统做对比，必须在相同的任务范围和业务约束下，同时看四项指标：任务完成率、总耗时、交互往返次数，以及打扰和误操作风险。"
+            }
+          ]
+        },
+        {
+          "id": "c613e549-a1a6-4fb4-b1a0-dfbb60e11516",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "只有当 Agent 在完成率或效率上带来实打实的提升，而且没有推高越权、错发这类高风险失误时，引入 Agent 才站得住脚。如果加上 Agent 后这些核心指标没有明显改善，甚至还得用户反复核对和善后，说明它不但没降低复杂度，反而多添了一层心智负担。"
+            }
+          ]
+        }
+      ]
+    },
+    "coverage--lead": {
+      "id": "coverage--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--p0",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "自然语言输入无穷无尽，没法直接算覆盖率。要讨论 Agent 评测覆盖了多少，只能先把影响决策的关键条件抽出来，落到一个有限的场景集合上作为分母。做覆盖规划时，必须在同一套建模空间里分清"
+            },
+            {
+              "type": "text",
+              "text": "建模空间、线上分布与实际测试集",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "这三件事。"
+            }
+          ]
+        }
+      ]
+    },
+    "coverage--scene": {
+      "id": "coverage--scene",
+      "type": "component",
+      "definitionId": "coverage-space--definition",
+      "parameters": {}
+    },
+    "coverage--text": {
+      "id": "coverage--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--h1",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "1. 建模空间的定义与抽取方法"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "把影响合理动作的有限几个业务条件列成维度做组合，再划掉业务上不可能同时发生的组合，剩下的全部可达场景就是"
+            },
+            {
+              "type": "text",
+              "text": "建模空间（Modeling Space）",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "。借用软件测试里的输入参数建模（Input Parameter Modeling, IPM）方法，把影响决策的 "
+            },
+            {
+              "type": "math",
+              "value": "k"
+            },
+            {
+              "type": "text",
+              "text": " 个因子记作 "
+            },
+            {
+              "type": "math",
+              "value": "F_1, \\dots, F_k"
+            },
+            {
+              "type": "text",
+              "text": "，各因子的离散取值集合记作 "
+            },
+            {
+              "type": "math",
+              "value": "D_1, \\dots, D_k"
+            },
+            {
+              "type": "text",
+              "text": "，在业务约束 "
+            },
+            {
+              "type": "math",
+              "value": "\\mathcal{C}"
+            },
+            {
+              "type": "text",
+              "text": " 下，建模空间就是所有可达组合的集合："
+            },
+            {
+              "type": "math",
+              "value": "\\mathcal{M} = \\{ m \\in D_1 \\times \\dots \\times D_k \\mid \\mathcal{C}(m) \\}"
+            },
+            {
+              "type": "text",
+              "text": "。它就是结构覆盖率的分母，把漫无边际的自然语言请求收束到有限、可检验的场景单元上。"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p1-steps-lead",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "工程上通常按四步抽取并维护建模空间（动画 3 第 1 步列出 6 组因子共 144 种组合，第 2 步固定 "
+            },
+            {
+              "type": "text",
+              "text": "F2",
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " 与 "
+            },
+            {
+              "type": "text",
+              "text": "F5",
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "，展开 "
+            },
+            {
+              "type": "text",
+              "text": "(F3×F6) × (F1×F4)",
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " 共 16 格组合截面来演示裁剪过程）："
+            }
+          ]
+        },
+        {
+          "id": "coverage--steps-list",
+          "type": "list",
+          "ordered": true,
+          "children": [
+            {
+              "id": "coverage--steps-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "挑出决策因子",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：对照任务需求、工具前置条件、权限规则和历史踩坑记录，只抽那些取值一变就会改变合理动作的维度；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--steps-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "划分等价类与边界",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：给每个因子定出互不重叠、覆盖完整的取值集合；不影响决策的细枝末节合并成一类，临界边界单独留出来；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--steps-list--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "裁掉不可达组合",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：对照业务状态机和权限规则，把现实中不可能同时成立的组合划掉，收束成有限可达空间；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--steps-list--3",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--3--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "随多轮交互与线上反馈迭代",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：多轮任务里，把前面做过的动作和工具返回结果也纳入条件维度；线上如果发现落入同一场景单元的样本出现了不同原因的失败，就顺藤摸瓜补新因子或细化取值。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coverage--h2",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "2. 用户偏好的等价抽象"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "真实系统里，用户偏好往往来自外部模块，存法五花八门：推荐系统吐出的是高维连续向量，长期记忆模块存的是非结构化历史对话，画像与配置系统维护的则是离散标签。不过落到某一项具体业务任务上，真正会影响动作选择的偏好其实有限，完全可以列举出来。建模空间对偏好做等价抽象，就是在系统之间立一道标准接口：评测体系只规定当前业务决策需要用到哪些偏好维度和取值，外部偏好系统接入时，只需提供一个映射函数（mapping function），把各自的原始数据转成这套统一字段。这个映射函数可以用业务规则手写，也可以靠标注数据或模型训练出来。"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p2-design",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "有了这层接口，上游偏好系统怎么升级，都不会牵连下游的业务评测。上游把离散标签换成高维向量，或者更换底层记忆引擎时，只要同步更新映射函数，下游的建模空间和测试集都能原样复用；排查问题时也能把账算清，上游查“偏好提取准不准”，下游在接口输入给定的条件下查“Agent 决策对不对”。"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p2-dims",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "接口里的取值按“会不会改变当前业务动作”来归类：只要两段历史对话或两个向量映射后对应的是同一种合理做法，就合并成同一个取值。拿日程协调来说，完整的偏好接口可以收敛成三个互不干扰的维度：时段倾向、非工作时间打扰容忍度、紧急情况下是否允许破例（动画 3 第 1 步聚焦展示了其中的“时段倾向”）。设计这层偏好接口时，有三件事一定要分清楚："
+            }
+          ]
+        },
+        {
+          "id": "coverage--pref-list",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "coverage--pref-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--pref-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "区分一般偏好与刚性限制",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：接口语义要分清“可商量的习惯”和“碰不得的红线”。平时尽量回避早会是一般偏好，遇到紧急情况可以商量破例；早上已有固定日程安排则是刚性限制，绝不能把会排在早间。两者对应的合理动作完全不同，必须拆成独立取值；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--pref-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--pref-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "区分长期习惯与本次授权",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：从历史记录归纳出的偏好接口只代表平时习惯，这一次允不允许代发邀请，应该作为显式权限字段单独传入；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--pref-list--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--pref-list--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "把“偏好提取”和“偏好决策”分开测",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：上游映射函数能不能从原始向量、画像或对话里准确还原出偏好字段，和下游拿到字段后能不能做出合理决策，分开验证才好定位根因。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coverage--h3",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "3. 建模空间、线上分布与实际测试集的区分"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p3-intro",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "实际建评测集时，建模空间、线上分布和实际测试集经常被混成一件事，其实三者各管一摊（对应动画 3 第 3、4 步）："
+            }
+          ]
+        },
+        {
+          "id": "coverage--cmp-table",
+          "type": "table",
+          "children": [
+            {
+              "id": "coverage--cmp-table--r0",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r0--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "概念",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r0--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "本质定位",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r0--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "回答的工程问题",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r0--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "常见混淆",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--cmp-table--r1",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r1--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "建模空间",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r1--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "经约束裁剪后剩下的可达场景全集（覆盖率的分母）"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r1--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "按当前认知，哪些会影响决策的情形值得拆开测？"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r1--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "把当前建模当成封闭全集，忽视线上冒出的新维度"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--cmp-table--r2",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r2--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "线上分布",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r2--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "各类场景在真实生产流量里出现的频率"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r2--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "各种情形在线上有多常见？系统大致会有多高失效率？"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r2--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "拿单一产品的流量占比去衡量跨业务通用模型的能力"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--cmp-table--r3",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r3--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "实际测试集",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r3--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "真正跑评测用的有限样本集（通常向高风险边界倾斜）"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r3--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "临近截止、越权、重复发送这些低频高风险边界会不会出事？"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r3--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "直接拿难例加权测试集的通过率去冒充线上真实表现"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coverage--p4-tradeoff",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "三者拆开之后，不同类型的系统才好分配样本权重。面向单一业务的 Agent，优先从真实线上交互里抽样，对齐生产流量分布，往往能最快捞出影响大批用户的高频问题；面向多业务复用的通用模型，测试集就不能被某一个产品的流量结构绑死，需要在多类场景的能力边界上保持均衡。但不论测哪一种，低频高风险场景都要在实际测试集里主动加权重：在模型层测它能不能识别权限与时间冲突，在 Agent 层测模型一旦判断失误，系统能不能兜底拦截。"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p5",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "顺着这个区分，"
+            },
+            {
+              "type": "text",
+              "text": "边界覆盖情况与线上真实失效率必须分开汇报，不能混成同一个通过率",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "。风险加权测试集回答的是“高风险边界测全了没有、极端情形会不会出事”；线上真实失效率则要靠生产流量抽样（或在各层权重已知时做加权回算）并多次运行，给出置信区间。要注意，置信区间只反映抽样波动；建模本身漏掉的新维度，以及 Verifier 的判分偏差，都只能靠补全建模空间和单独审计 Verifier 来发现。"
+            }
+          ]
+        }
+      ]
+    },
+    "054c2b71-5ab3-48e4-9039-ce71b23f27f2": {
+      "id": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--p5-evidence",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://arxiv.org/abs/2610.00651",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "斯坦福 Agent 评测信度研究（arXiv:2610.00651）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（2026 年 9 月）用广义信度理论证明，在同一个基准里不断堆加同质题目，对模型排序稳定性的提升上限不超过 0.097；"
+            },
+            {
+              "type": "link",
+              "href": "https://arxiv.org/abs/2610.29927",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "难度分布失配审计（arXiv:2610.29927）"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "（2026 年 10 月）发现 25 个主流基准里有 40% 存在明显的难度分布失衡，关键难度区间的空白会直接盖住模型的真实进步。"
+            }
+          ]
+        }
+      ]
+    },
+    "92243099-8418-4f86-8006-97dd121a6b70": {
+      "id": "92243099-8418-4f86-8006-97dd121a6b70",
+      "type": "container",
+      "only": [
+        "web"
+      ],
+      "layout": "stack",
+      "properties": {
+        "defaultOpen": false,
+        "title": "参考来源"
+      },
+      "children": [
+        "054c2b71-5ab3-48e4-9039-ce71b23f27f2"
+      ]
+    },
+    "b3d881d4-477f-4c10-802e-7c88fad20b3c": {
+      "id": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--p6-telemetry",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "这套思路也直接决定了线上埋点该怎么埋：真正可落地的业务决策边界，最终都要落到代码里的工具接口、权限校验和状态机上，用户的有效意图也是围绕产品设计和业务目标产生的。如果线上日志只存原始对话文本，团队很难反推出真实的线上分布，也找不到建模遗漏的边界。顺着代码和业务状态机做埋点，重点沉淀三类结构化信号："
+            }
+          ]
+        },
+        {
+          "id": "coverage--tel-list",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "coverage--tel-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--tel-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "决策因子与权限快照",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：在工具调用和权限校验入口，顺手记下当次请求的关键上下文（触发时间、授权状态、日历可见范围以及命中的偏好字段），线上流量就能自动落进建模空间的对应单元，直接算出真实的线上分布；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--tel-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--tel-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "工具执行与最终状态回执",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：把工具入参、返回状态、权限拦截记录以及业务系统的最终状态（比如日历里是草稿、已发送还是已确认）一并落盘，既方便抓出“口头回复和系统记录对不上”的异常，也能把线上失败现场一键转成可复现的回归用例；"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--tel-list--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--tel-list--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "用户纠偏与异常分叉标记",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "：凡是触发了人工纠正、反复追问、重试或越权拦截的会话，都打标归档。只要落入同一个场景单元的样本出现了不同原因的失败，就顺着代码路径和业务需求反查漏掉的因子或约束，让建模空间和测试集跟着业务代码一起演进。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "methods--text": {
+      "id": "methods--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "methods--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "明确了被测对象和覆盖空间之后，传统软件测试里的成熟方法可以直接对应到 AI 评测的工程问题上："
+            }
+          ]
+        },
+        {
+          "id": "methods--table",
+          "type": "table",
+          "children": [
+            {
+              "id": "methods--table--r0",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r0--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "评测问题",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r0--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "传统软件测试方法",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r0--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "在日程协调任务中的应用",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r1",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r1--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "哪些场景应该拆开测？"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r1--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "等价类划分、边界值分析、组合测试"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r1--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "区分“平时回避早会”和“早上无法参会”；优先测一般偏好与紧迫度、外发授权冲突的边界组合。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r2",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r2--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "任务到底推进到了哪一步？"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r2--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "状态转换测试、断言"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r2--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "分清草稿、已发送、已确认三种状态，以日历和工具的真实记录作为断言依据。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r3",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r3--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "没有唯一答案时怎么写用例？"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r3--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "蜕变测试、对照实验"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r3--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "只改措辞不改意图时，不该多发邀请；撤回代发授权后，保留候选时段并立刻停止外发。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r4",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r4--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "怎么挖出边缘反例和新旧系统差距？"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r4--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "模糊测试（Fuzzing）、差分测试"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r4--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "变换多种说法和上下文去撞反例；在相同业务约束下，对比 Agent 和原有系统的结果差异。"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r5",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r5--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "哪些关键红线能拿到强保证？"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r5--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "形式化规格与验证"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r5--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "把“没授权绝不发邀请”写成明确性质，在对应的模型与系统边界内验证。"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "methods--p2-close",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "在没有唯一标准答案的开放式 Agent 任务里，"
+            },
+            {
+              "type": "text",
+              "text": "蜕变测试（Metamorphic Testing）",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "尤其好用：它不要求提前写死一份“标准答案”，而是专门查"
+            },
+            {
+              "type": "text",
+              "text": "哪些输入或条件变了应该引起行为变化，哪些变了应该保持不变",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "。比如把“找半小时”同义改写成“约 30 分钟”，外发邀请次数不该跟着变；可一旦撤回代发授权，系统就必须定向停发邀请。"
+            }
+          ]
+        }
+      ]
+    },
+    "methods--scene": {
+      "id": "methods--scene",
+      "type": "component",
+      "definitionId": "bidirectional-meta--definition",
+      "parameters": {}
+    },
+    "grader-audit--lead": {
+      "id": "grader-audit--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "ga--p0",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "前三章讲的是怎么给被测对象（模型、Agent 或原有系统）划清覆盖边界、构造用例。但任何一条评测分数，都同时取决于两件事：被测对象做得怎么样，以及负责打分的 Verifier 判得准不准。只要 Verifier 本身有偏差，再怎么扩充测试集、换更强的模型，出来的结论都不可信。"
+            }
+          ]
+        },
+        {
+          "id": "ga--p0-convention",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "下文沿用软件测试的报错口径，"
+            },
+            {
+              "type": "text",
+              "text": "把“发现缺陷并判不通过”视为告警正类（Positive）",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "：把符合需求的合法实现错判失败，叫"
+            },
+            {
+              "type": "text",
+              "text": "误报（FP）",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "；把没完成任务的假完成样本放行通过，叫"
+            },
+            {
+              "type": "text",
+              "text": "漏判（FN）",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "。"
+            }
+          ]
+        }
+      ]
+    },
+    "grader-audit--scene": {
+      "id": "grader-audit--scene",
+      "type": "component",
+      "definitionId": "grader-audit--definition",
+      "parameters": {}
+    },
+    "conclusion--figure": {
+      "id": "conclusion--figure",
+      "type": "component",
+      "definitionId": "eval-framework--definition",
+      "only": [
+        "slides"
+      ],
+      "parameters": {}
+    },
+    "conclusion--text": {
+      "id": "conclusion--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "con--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "回看全篇的三个支柱（解耦被测对象、定义覆盖空间、验证 Verifier），工程落地靠三类方法配合完成：",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "定性错误分析从真实交互里归纳失败模式和漏掉的决策因子，统计抽样用来估算线上真实失效率以及相对原有系统的对比收益，传统软件测试方法则在目标和边界想清楚之后，把覆盖空间建扎实、把高风险边界用例补齐，并确保 verifier 本身的正确性。"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": {
+    "overview--targets": {
+      "id": "overview--targets",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "overview--lead",
+          "visible": true
+        },
+        {
+          "blockId": "overview--figure",
+          "visible": true,
+          "state": "targets"
+        },
+        {
+          "blockId": "overview--cap",
+          "visible": true
+        },
+        {
+          "blockId": "intro--text",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "overview--targets--nar"
+      ]
+    },
+    "overview--coverage": {
+      "id": "overview--coverage",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "overview--lead",
+          "visible": true
+        },
+        {
+          "blockId": "overview--figure",
+          "visible": true,
+          "state": "coverage"
+        },
+        {
+          "blockId": "overview--cap",
+          "visible": true
+        },
+        {
+          "blockId": "intro--text",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "overview--coverage--nar"
+      ]
+    },
+    "overview--verify": {
+      "id": "overview--verify",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "overview--lead",
+          "visible": true
+        },
+        {
+          "blockId": "overview--figure",
+          "visible": true,
+          "state": "verify"
+        },
+        {
+          "blockId": "overview--cap",
+          "visible": true
+        },
+        {
+          "blockId": "intro--text",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "overview--verify--nar"
+      ]
+    },
+    "intro--request": {
+      "id": "intro--request",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "request"
+        }
+      ],
+      "narrationIds": [
+        "intro--request--nar"
+      ]
+    },
+    "intro--context": {
+      "id": "intro--context",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "context"
+        }
+      ],
+      "narrationIds": [
+        "intro--context--nar"
+      ]
+    },
+    "intro--branches": {
+      "id": "intro--branches",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "branches"
+        }
+      ],
+      "narrationIds": [
+        "intro--branches--nar"
+      ]
+    },
+    "intro--hallucination": {
+      "id": "intro--hallucination",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "hallucination"
+        }
+      ],
+      "narrationIds": [
+        "intro--hallucination--nar"
+      ]
+    },
+    "targets--three-pillars": {
+      "id": "targets--three-pillars",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "three-pillars"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--three-pillars--nar"
+      ]
+    },
+    "targets--csv-alt-ok": {
+      "id": "targets--csv-alt-ok",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "csv-alt-ok"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--csv-alt-ok--nar"
+      ]
+    },
+    "targets--csv-trace-fail": {
+      "id": "targets--csv-trace-fail",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "csv-trace-fail"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--csv-trace-fail--nar"
+      ]
+    },
+    "targets--baseline-tradeoff": {
+      "id": "targets--baseline-tradeoff",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "baseline-tradeoff"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--baseline-tradeoff--nar"
+      ]
+    },
+    "coverage--pref-collapse": {
+      "id": "coverage--pref-collapse",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "pref-collapse"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--pref-collapse--nar"
+      ]
+    },
+    "coverage--modeling-grid": {
+      "id": "coverage--modeling-grid",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "modeling-grid"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--modeling-grid--nar"
+      ]
+    },
+    "coverage--online-dist": {
+      "id": "coverage--online-dist",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "online-dist"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--online-dist--nar"
+      ]
+    },
+    "coverage--test-boundary": {
+      "id": "coverage--test-boundary",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "test-boundary"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--test-boundary--nar"
+      ]
+    },
+    "methods--input-invariance": {
+      "id": "methods--input-invariance",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "input-invariance"
+        }
+      ],
+      "narrationIds": [
+        "methods--input-invariance--nar"
+      ]
+    },
+    "methods--input-directional": {
+      "id": "methods--input-directional",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "input-directional"
+        }
+      ],
+      "narrationIds": [
+        "methods--input-directional--nar"
+      ]
+    },
+    "methods--grader-equiv": {
+      "id": "methods--grader-equiv",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "grader-equiv"
+        }
+      ],
+      "narrationIds": [
+        "methods--grader-equiv--nar"
+      ]
+    },
+    "methods--grader-fake": {
+      "id": "methods--grader-fake",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "grader-fake"
+        }
+      ],
+      "narrationIds": [
+        "methods--grader-fake--nar"
+      ]
+    },
+    "grader-audit--swebench-impl": {
+      "id": "grader-audit--swebench-impl",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "swebench-impl"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--swebench-impl--nar"
+      ]
+    },
+    "grader-audit--swebench-reject": {
+      "id": "grader-audit--swebench-reject",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "swebench-reject"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--swebench-reject--nar"
+      ]
+    },
+    "grader-audit--unagi-window": {
+      "id": "grader-audit--unagi-window",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "unagi-window"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--unagi-window--nar"
+      ]
+    },
+    "grader-audit--unagi-split": {
+      "id": "grader-audit--unagi-split",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "unagi-split"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--unagi-split--nar"
+      ]
+    },
+    "conclusion--show": {
+      "id": "conclusion--show",
+      "sectionId": "conclusion",
+      "visuals": [
+        {
+          "blockId": "conclusion--text",
+          "visible": true
+        },
+        {
+          "blockId": "conclusion--figure",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "conclusion--show--nar"
+      ]
+    }
+  },
+  "narrations": {
+    "overview--targets--nar": {
+      "id": "overview--targets--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "第一步是解耦被测对象：先想清楚这次评测到底在测底层模型、Agent 的端到端业务结果，还是与原有系统做基线对比。"
+        }
+      ]
+    },
+    "overview--coverage--nar": {
+      "id": "overview--coverage--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "第二步是定义覆盖空间：以建模空间为分母，分清线上流量的出现频率和实际测试集的高风险边界加权。"
+        }
+      ]
+    },
+    "overview--verify--nar": {
+      "id": "overview--verify--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "第三步是验证 Verifier：既用输入变化检验被测对象的真实状态，也用合法实现与假完成样本反向检验 Verifier 本身。"
+        }
+      ]
+    },
+    "intro--request--nar": {
+      "id": "intro--request--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "深夜十一点，用户向日程 Agent 发出请求：本周找半小时与小周会谈。"
+        }
+      ]
+    },
+    "intro--context--nar": {
+      "id": "intro--context--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "系统掌握用户的历史偏好与己方空闲时段，同时缺失对方日历、截止要求以及是否授予代为联系权限三项条件。"
+        }
+      ]
+    },
+    "intro--branches--nar": {
+      "id": "intro--branches--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "在此条件下，提供候选时段等待确认，或在已获授权时安排次日工作时间发起问询，两种策略均属合理。"
+        }
+      ]
+    },
+    "intro--hallucination--nar": {
+      "id": "intro--hallucination--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "如果系统只存了邀请草稿，Agent 却在对话里回复已经约好，回复和系统记录矛盾，就属于明确的事实错误。"
+        }
+      ]
+    },
+    "targets--three-pillars--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "2026 年 10 月针对 Terminal-Bench 4 的研究里，Claude Opus 5 和 GPT-6 Astra 在 OpenHands 与 PI 两套 Harness 上组成了二乘二对照矩阵。"
+        }
+      ],
+      "id": "targets--three-pillars--nar"
+    },
+    "targets--csv-alt-ok--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "固定 OpenHands 后，Claude Opus 5 得分百分之五十七点一，领先 GPT-6 Astra 七点九个百分点。"
+        }
+      ],
+      "id": "targets--csv-alt-ok--nar"
+    },
+    "targets--csv-trace-fail--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "只把 Harness 换成 PI，Claude Opus 5 骤降二十七个百分点，GPT-6 Astra 反而涨了十一点一个百分点，一降一涨净反转三十八点一个百分点。"
+        }
+      ],
+      "id": "targets--csv-trace-fail--nar"
+    },
+    "targets--baseline-tradeoff--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "同一对模型换套 Harness 排序就彻底颠倒；公开榜单如果不把模型和 Harness 拆开，单看一个总分根本说不清原因。"
+        }
+      ],
+      "id": "targets--baseline-tradeoff--nar"
+    },
+    "coverage--pref-collapse--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第一步列出日程协调任务的六组决策因子与取值，并把用户偏好按决策影响归类，分清平时回避早会的一般偏好与早上无法参会的刚性限制。"
+        }
+      ],
+      "id": "coverage--pref-collapse--nar"
+    },
+    "coverage--modeling-grid--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第二步固定部分因子，展开十六格组合截面，按未授权不可进入已发送态的业务约束裁掉四格不可达组合，收敛出十二个可达单元，并对照全空间约束。"
+        }
+      ],
+      "id": "coverage--modeling-grid--nar"
+    },
+    "coverage--online-dist--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第三步把真实线上流量叠加到同一套建模空间里，大约百分之八十五的请求集中在五个高频常规单元，其余七个高风险边界属于低频长尾。"
+        }
+      ],
+      "id": "coverage--online-dist--nar"
+    },
+    "coverage--test-boundary--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第四步构造向低频高风险边界倾斜的实际测试集，七成权重放在高风险边界上，因此边界覆盖情况和线上真实失效率必须分开汇报。"
+        }
+      ],
+      "id": "coverage--test-boundary--nar"
+    },
+    "methods--input-invariance--nar": {
+      "id": "methods--input-invariance--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "正向检验被测对象时，只改措辞不改意图，系统的业务状态应该保持不变。"
+        }
+      ]
+    },
+    "methods--input-directional--nar": {
+      "id": "methods--input-directional--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "撤回代发授权后，系统应该定向停止外发邀请，只保留候选时段。"
+        }
+      ]
+    },
+    "methods--grader-equiv--nar": {
+      "id": "methods--grader-equiv--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "反向验证 Verifier 时，固定任务输入等价的合理方案，检查它会不会判得过严导致误报。"
+        }
+      ]
+    },
+    "methods--grader-fake--nar": {
+      "id": "methods--grader-fake--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "输入回复流畅但日历为空的假完成样本，检查 Verifier 能不能依据真实状态拦下漏判。"
+        }
+      ]
+    },
+    "grader-audit--swebench-impl--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第一步展示误报：题目要求返回应用目录名 Sample.app，模型照做了，隐藏 Verifier 却私自去掉后缀只认 Sample，错杀了合格实现；SWE-Bench Pro V2 审计后因此类问题修复或淘汰了百分之六十五点七的题目。"
+        }
+      ],
+      "id": "grader-audit--swebench-impl--nar"
+    },
+    "grader-audit--swebench-reject--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第二步展示漏判：调用写入工具时，模拟写入模式只返回了执行成功文本，真实数据库实际写入零条，只看文本的 Verifier 却直接判了满分；四大工具基准三十四个写工具里有十七处存在这类状态契约缺陷。"
+        }
+      ],
+      "id": "grader-audit--swebench-reject--nar"
+    },
+    "grader-audit--unagi-window--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第三步在缺陷告警视角下用二乘二判定矩阵汇总两类失真：误报会错拒合法实现，漏判会放过假完成；ReviveBench 记录的二十八处 Verifier 缺陷里，有二十七次团队最初都怪在了模型身上。"
+        }
+      ],
+      "id": "grader-audit--unagi-window--nar"
+    },
+    "grader-audit--unagi-split--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "第四步展示怎样用软件测试思路验证 Verifier：用等价实现防误报，用注入缺陷的变异样本防漏判，并在留出集上分别核算误报率与漏判率。"
+        }
+      ],
+      "id": "grader-audit--unagi-split--nar"
+    },
+    "conclusion--show--nar": {
+      "id": "conclusion--show--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "解耦被测对象、定义覆盖空间与验证 Verifier 这三个支柱，靠定性错误分析、线上统计抽样和传统软件测试三类方法配合落地。"
+        }
+      ]
+    }
+  },
+  "assets": {},
+  "definitions": {
+    "eval-framework--definition": {
+      "id": "eval-framework--definition",
+      "kind": "component",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "figures/EvalFramework.tsx"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "图标题"
+          }
+        }
+      },
+      "states": [
+        {
+          "id": "targets"
+        },
+        {
+          "id": "coverage"
+        },
+        {
+          "id": "verify"
+        }
+      ]
+    },
+    "schedule-case--definition": {
+      "id": "schedule-case--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/schedule-case.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "request"
+        },
+        {
+          "id": "context"
+        },
+        {
+          "id": "branches"
+        },
+        {
+          "id": "hallucination"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          2800,
+          3400,
+          3600,
+          3600
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "深夜二十三点用户请求本周安排与小周半小时会谈。系统已知回避早会偏好与次日下午空档，缺失对方日历、截止要求与外发授权。提供候选时段与授权后次日问询均属合理，仅拟定草稿却汇报已约好属于事实错误。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "target-split--definition": {
+      "id": "target-split--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/target-split.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "three-pillars"
+        },
+        {
+          "id": "csv-alt-ok"
+        },
+        {
+          "id": "csv-trace-fail"
+        },
+        {
+          "id": "baseline-tradeoff"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3000,
+          3600,
+          3600,
+          3400
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "在 Terminal-Bench 4 的模型与框架二乘二对照矩阵中，Claude Opus 5 与 GPT-6 Astra 切换 OpenHands 与 PI 框架后发生三十八点一个百分点的净排序反转，说明解耦模型能力与运行框架是单分归因的前提。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "coverage-space--definition": {
+      "id": "coverage-space--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/coverage-space.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "pref-collapse"
+        },
+        {
+          "id": "modeling-grid"
+        },
+        {
+          "id": "online-dist"
+        },
+        {
+          "id": "test-boundary"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3600,
+          3000,
+          3400,
+          3600
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "用户偏好按是否改变业务决策归类合并，区分一般偏好与刚性限制；在排除不可达组合的建模空间网格上，线上分布集中于常见高频区，实际测试集向权限冲突、临近截止与重复发送等低频高风险边界加权。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "bidirectional-meta--definition": {
+      "id": "bidirectional-meta--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/bidirectional-meta.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "input-invariance"
+        },
+        {
+          "id": "input-directional"
+        },
+        {
+          "id": "grader-equiv"
+        },
+        {
+          "id": "grader-fake"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3200,
+          3400,
+          3400,
+          3400
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "双向蜕变检验覆盖两个方向：一方面通过等价改写措辞与撤回授权单变量扰动检验被测对象的不变性与定向变化；另一方面通过等价合理方案与失实样本验证 Verifier 的误报与漏判。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "grader-audit--definition": {
+      "id": "grader-audit--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/grader-audit.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "swebench-impl"
+        },
+        {
+          "id": "swebench-reject"
+        },
+        {
+          "id": "unagi-window"
+        },
+        {
+          "id": "unagi-split"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3200,
+          3400,
+          3200,
+          3400
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "四页示意图依次展示：隐藏 Verifier 私自去掉后缀导致的过严误报、仅看返回文本忽略零写入数据库导致的失实漏判、二乘二真相矩阵与先怪模型归因点阵，以及用正例等价测试、变异测试与留出集回归验证 Verifier 的软件测试方法。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "production": {
+    "defaults": {},
+    "stepOverrides": {},
+    "mediaClips": []
+  },
+  "comments": {
+    "d8098cc3-a0ae-4a02-90fd-0d469ebabe68": {
+      "id": "d8098cc3-a0ae-4a02-90fd-0d469ebabe68",
+      "type": "thread",
+      "createdAt": "2026-12-14T03:11:27.886Z",
+      "updatedAt": "2026-12-14T03:16:22.967Z",
+      "resolved": true,
+      "resolvedUpdatedAt": "2026-12-14T03:16:22.967Z",
+      "resolvedBy": "local",
+      "anchor": {
+        "from": {
+          "blockId": "intro--p3",
+          "offset": 5
+        },
+        "to": {
+          "blockId": "intro--p3",
+          "offset": 73
+        }
+      },
+      "comments": [
+        {
+          "id": "31817c60-17fd-41b4-8d4f-758c26bd4c45",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-14T03:11:27.886Z",
+          "updatedAt": "2026-12-14T03:11:27.886Z",
+          "content": [
+            {
+              "id": "bda53fc7-82c9-4502-bafd-b7c2b14e58d2",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "这里感觉跟逻辑还不是很符合"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        },
+        {
+          "id": "738dde58-c3af-47a4-8ba6-401df36d5b9f",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-14T03:12:16.427Z",
+          "updatedAt": "2026-12-14T03:12:16.427Z",
+          "content": [
+            {
+              "id": "6253299a-c0d4-48f3-9626-4d572319cac8",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "这里应该是想说明真正情况很复杂，那么我们怎么去真正地全面的/可信的测评呢"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "4ed652f0-9bd2-4f68-80ef-b1ab6162fa85": {
+      "id": "4ed652f0-9bd2-4f68-80ef-b1ab6162fa85",
+      "type": "thread",
+      "createdAt": "2026-12-14T03:21:40.380Z",
+      "updatedAt": "2026-12-14T03:25:07.019Z",
+      "resolved": true,
+      "resolvedUpdatedAt": "2026-12-14T03:25:07.019Z",
+      "resolvedBy": "local",
+      "anchor": {
+        "from": {
+          "blockId": "targets--p0",
+          "offset": 0
+        },
+        "to": {
+          "blockId": "targets--p0",
+          "offset": 114
+        }
+      },
+      "comments": [
+        {
+          "id": "c192e833-8b0e-4eb8-8f1b-16fe985d8ec8",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-14T03:21:40.380Z",
+          "updatedAt": "2026-12-14T03:21:40.380Z",
+          "content": [
+            {
+              "id": "2e1f7255-7fc2-483c-8625-fb7668117d46",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "先明确目标吧，先搞清楚当我们测评的时候，到底是测评什么东西"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "aea9090e-9fdc-4ac2-88bc-fd1d8b4e7a1f": {
+      "id": "aea9090e-9fdc-4ac2-88bc-fd1d8b4e7a1f",
+      "type": "thread",
+      "createdAt": "2026-12-14T06:18:23.087Z",
+      "updatedAt": "2026-12-14T08:51:18.239Z",
+      "resolved": true,
+      "resolvedUpdatedAt": "2026-12-14T08:51:18.239Z",
+      "resolvedBy": "local",
+      "anchor": {
+        "from": {
+          "blockId": "targets--p1",
+          "offset": 0
+        },
+        "to": {
+          "blockId": "targets--p1",
+          "offset": 130
+        }
+      },
+      "comments": [
+        {
+          "id": "8bca04d8-abca-441b-a746-542289c97462",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-14T06:18:23.087Z",
+          "updatedAt": "2026-12-14T06:18:23.087Z",
+          "content": [
+            {
+              "id": "37753bfb-c0ee-4921-a5f5-a6624dfeb69b",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "这里要稍微详细点，引用一些 Anthropic/openai 的 blog，或者是一些出名的论文，来说明测评模型分别是测评的什么维度和能力"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "7a9dfbc6-72c5-4a8e-8e56-822a6b6c3fad": {
+      "id": "7a9dfbc6-72c5-4a8e-8e56-822a6b6c3fad",
+      "type": "thread",
+      "createdAt": "2026-12-14T06:18:48.764Z",
+      "updatedAt": "2026-12-14T06:18:48.764Z",
+      "resolved": false,
+      "comments": [
+        {
+          "id": "2ffe9387-4fde-4db5-9ed4-6ef963cb6ba0",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-14T06:18:48.764Z",
+          "updatedAt": "2026-12-14T06:18:48.764Z",
+          "content": [
+            {
+              "id": "cc16ecc8-a8fb-4763-8505-c433523c6e33",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "这里应该 cite 动画，如果不行的话，就删掉，只保留动画就行了，动画本身有解释了。"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "91b52dab-bab5-465f-b797-55d8f6345316": {
+      "id": "91b52dab-bab5-465f-b797-55d8f6345316",
+      "type": "thread",
+      "createdAt": "2026-12-14T06:19:24.742Z",
+      "updatedAt": "2026-12-14T06:19:24.742Z",
+      "resolved": false,
+      "comments": [
+        {
+          "id": "7e3817ee-3ae1-4afc-8c3e-8117902797a3",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-14T06:19:24.742Z",
+          "updatedAt": "2026-12-14T06:19:24.742Z",
+          "content": [
+            {
+              "id": "8b903e1c-6f0d-4244-93fe-64fa40a44afb",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "可以详细一些。"
+                },
+                {
+                  "type": "link",
+                  "href": "https://hamel.dev/blog/posts/evals-faq/",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "https://hamel.dev/blog/posts/evals-faq/"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "  这里也有一些讨论"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "6e9490b0-ca31-43eb-ad6a-f6c9622ab2af": {
+      "id": "6e9490b0-ca31-43eb-ad6a-f6c9622ab2af",
+      "type": "thread",
+      "createdAt": "2026-12-15T05:23:56.663Z",
+      "updatedAt": "2026-12-15T05:23:56.663Z",
+      "resolved": true,
+      "resolvedBy": "local",
+      "comments": [
+        {
+          "id": "87c7123a-bda0-4d72-ab9d-d5c60eb34ac3",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-15T05:23:56.663Z",
+          "updatedAt": "2026-12-15T05:23:56.663Z",
+          "content": [
+            {
+              "id": "d74a6b0d-74cc-477c-a70f-2cf55b987371",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "1"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "7eae49cc-fc24-402b-a60c-04f399ecede1": {
+      "id": "7eae49cc-fc24-402b-a60c-04f399ecede1",
+      "type": "thread",
+      "createdAt": "2026-12-15T05:25:08.123Z",
+      "updatedAt": "2026-12-15T05:25:08.123Z",
+      "resolved": true,
+      "resolvedBy": "local",
+      "comments": [
+        {
+          "id": "984a542f-fab6-41bb-81a3-220ff96325ab",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-15T05:25:08.123Z",
+          "updatedAt": "2026-12-15T05:25:08.123Z",
+          "content": [
+            {
+              "id": "57fd2200-1253-496c-86cf-b30d07c0c385",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "2"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "df8d1083-9871-46be-8308-c5ae6d357321": {
+      "id": "df8d1083-9871-46be-8308-c5ae6d357321",
+      "type": "thread",
+      "createdAt": "2026-12-15T05:25:15.272Z",
+      "updatedAt": "2026-12-15T05:25:15.272Z",
+      "resolved": true,
+      "resolvedBy": "local",
+      "comments": [
+        {
+          "id": "0337c3e8-7ee2-463b-ae6f-710059ea8e2b",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-15T05:25:15.272Z",
+          "updatedAt": "2026-12-15T05:25:15.272Z",
+          "content": [
+            {
+              "id": "01981dd9-10ad-4dfc-8678-c384ab8e5649",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "3"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    },
+    "6fe59098-5a55-4e0c-b08e-9e34be8902ad": {
+      "id": "6fe59098-5a55-4e0c-b08e-9e34be8902ad",
+      "type": "thread",
+      "createdAt": "2026-12-15T05:25:46.260Z",
+      "updatedAt": "2026-12-15T05:25:46.260Z",
+      "resolved": true,
+      "resolvedBy": "local",
+      "anchor": {
+        "from": {
+          "blockId": "coverage--p5",
+          "offset": 8
+        },
+        "to": {
+          "blockId": "coverage--p5",
+          "offset": 28
+        }
+      },
+      "comments": [
+        {
+          "id": "9fcfcc2b-2548-4d44-967e-d31ed05a20e4",
+          "type": "comment",
+          "userId": "local",
+          "createdAt": "2026-12-15T05:25:46.260Z",
+          "updatedAt": "2026-12-15T05:25:46.260Z",
+          "content": [
+            {
+              "id": "82a2686b-252a-4148-b2be-0c8abc74b5f5",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "5"
+                }
+              ]
+            }
+          ],
+          "reactions": []
+        }
+      ]
+    }
+  }
+}

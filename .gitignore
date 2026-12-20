@@ -16,6 +16,15 @@ push.sh
 /public/blogs.html
 /public/blog/*/
 !/public/blog/components/
+# Presmium notes and figures keep authored assets and recordings alongside the document.
+blog/**/dist/
+blog/**/.presmium/*
+!blog/**/.presmium/freeze/
+!blog/**/.presmium/anchors.lock.json
+!blog/**/.presmium/drawings/
+!blog/**/.presmium/assets/
+!blog/**/.presmium/speech/
+!blog/**/.presmium/speech.lock.json
 /.presmium/
 papers/*/source/
 node_modules/

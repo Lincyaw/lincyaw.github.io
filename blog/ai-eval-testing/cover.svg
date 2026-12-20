@@ -1,0 +1,6 @@
+<svg class="note-cover" viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+  <path class="cover-spec" d="M24 26H216V122H24ZM56 26V122M88 26V122M120 26V122M152 26V122M184 26V122M24 58H216M24 90H216"/>
+  <path class="cover-check" d="M24 26H88V58H152V90H184V122H24Z"/>
+  <rect class="cover-signal-fill" x="64" y="66" width="16" height="16"/>
+  <path class="cover-error-line" d="M192 34l16 16M208 34l-16 16"/>
+</svg>

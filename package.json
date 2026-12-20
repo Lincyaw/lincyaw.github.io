@@ -10,7 +10,7 @@
     "check": "presmium check papers/fse26"
   },
   "devDependencies": {
-    "@lincyaw/presmium": "1.0.0-rc.139",
+    "@lincyaw/presmium": "1.0.0-rc.201",
     "@mdx-js/mdx": "^3.1.1",
     "hast-util-from-html": "^2.1.0",
     "hast-util-to-html": "^9.0.7",

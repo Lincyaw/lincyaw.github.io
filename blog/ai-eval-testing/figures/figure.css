@@ -1,0 +1,398 @@
+/* Pixel-editorial Figure 1 styles aligned with lincyaw.github.io/blog */
+.ef-fig {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  font-family: var(--pm-font-sans), 'Noto Sans CJK SC', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+}
+
+.ef-fig text {
+  dominant-baseline: middle;
+  fill: var(--pm-color-ink);
+}
+
+/* Outer frame + hard offset shadow */
+.ef-shell-shadow {
+  fill: var(--pm-color-ink);
+}
+.ef-shell {
+  fill: var(--pm-color-surface);
+  stroke: var(--pm-color-ink);
+  stroke-width: 2;
+}
+
+/* Hatch pattern for low-frequency high-risk / misstated zones */
+.ef-hatch-bg {
+  fill: var(--pm-color-danger-soft);
+}
+.ef-hatch-line {
+  stroke: var(--pm-color-danger);
+  stroke-width: 2.2;
+}
+
+/* Top bar */
+.ef-bar-kicker {
+  fill: var(--pm-color-sunk);
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.2;
+}
+.ef-fig .ef-bar-kicker-txt {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--pm-color-ink);
+}
+
+.ef-tab-bg {
+  fill: var(--pm-color-surface);
+  stroke: var(--pm-color-line-strong);
+  stroke-width: 1;
+}
+.ef-tab-top {
+  fill: var(--pm-color-line-strong);
+}
+.ef-fig .ef-tab-txt {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-anchor: start;
+  fill: var(--pm-color-muted);
+}
+
+.ef-tab--done .ef-tab-top {
+  fill: var(--pm-color-ok);
+}
+.ef-fig .ef-tab--done .ef-tab-txt {
+  fill: var(--pm-color-ink);
+}
+
+.ef-tab--active .ef-tab-bg {
+  fill: var(--pm-color-ink);
+  stroke: var(--pm-color-ink);
+}
+.ef-tab--active .ef-tab-top {
+  fill: var(--pm-color-accent);
+}
+.ef-fig .ef-tab--active .ef-tab-txt {
+  fill: var(--pm-color-bg);
+}
+
+/* Pillar states: off / past / focus / full */
+.ef-p-shadow {
+  fill: transparent;
+}
+.ef-p-box {
+  fill: var(--pm-color-surface);
+  stroke: var(--pm-color-line-strong);
+  stroke-width: 1.4;
+}
+.ef-tag-bg {
+  fill: var(--pm-color-line);
+}
+.ef-fig .ef-tag-txt {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-anchor: start;
+  fill: var(--pm-color-ink);
+}
+
+.ef-pillar--off {
+  opacity: 0.26;
+}
+.ef-pillar--off .ef-p-box {
+  stroke-dasharray: 5 4;
+}
+.ef-pillar--off .ef-p-body {
+  opacity: 0;
+}
+
+.ef-pillar--past {
+  opacity: 0.72;
+}
+
+.ef-pillar--focus .ef-p-shadow {
+  fill: var(--pm-color-ok);
+}
+.ef-pillar--focus .ef-p-box {
+  fill: var(--pm-color-ok-soft);
+  stroke: var(--pm-color-ok);
+  stroke-width: 2;
+}
+.ef-pillar--focus .ef-tag-bg {
+  fill: var(--pm-color-ok);
+}
+.ef-fig .ef-pillar--focus .ef-tag-txt {
+  fill: var(--pm-color-bg);
+}
+
+/* Full balanced view on web reading page */
+.ef-pillar--full .ef-p-shadow {
+  fill: var(--pm-color-line-strong);
+}
+.ef-pillar--full .ef-p-box {
+  fill: var(--pm-color-surface);
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.6;
+}
+.ef-pillar--full .ef-tag-bg {
+  fill: var(--pm-color-ink);
+}
+.ef-fig .ef-pillar--full .ef-tag-txt {
+  fill: var(--pm-color-bg);
+}
+
+/* Connectors */
+.ef-arrow--off {
+  opacity: 0.25;
+}
+.ef-conn {
+  stroke: var(--pm-color-ink);
+  stroke-width: 2;
+  stroke-linecap: square;
+  fill: none;
+}
+.ef-conn--dash {
+  stroke: var(--pm-color-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  fill: none;
+}
+.ef-conn--sys {
+  stroke: var(--pm-color-ok);
+  stroke-width: 1.8;
+  stroke-linecap: square;
+  fill: none;
+}
+.ef-conn--grd {
+  stroke: var(--pm-color-danger);
+  stroke-width: 1.8;
+  stroke-linecap: square;
+  fill: none;
+}
+.ef-head {
+  fill: var(--pm-color-ink);
+}
+.ef-head--sys {
+  fill: var(--pm-color-ok);
+}
+.ef-head--grd {
+  fill: var(--pm-color-danger);
+}
+
+/* Pillar 1 cards */
+.ef-card-sh {
+  fill: var(--pm-color-ink);
+}
+.ef-card-sh-bad {
+  fill: var(--pm-color-danger);
+}
+.ef-card {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.6;
+}
+.ef-card--dash {
+  fill: var(--pm-color-surface);
+  stroke: var(--pm-color-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.ef-vs-bg {
+  fill: var(--pm-color-surface);
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.2;
+}
+.ef-fig .ef-vs-txt {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--pm-color-ink);
+  text-anchor: middle;
+}
+.ef-chip-ok {
+  fill: var(--pm-color-ok-soft);
+  stroke: var(--pm-color-ok);
+  stroke-width: 1.2;
+}
+.ef-fig .ef-chip-txt-ok {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--pm-color-ok);
+  text-anchor: middle;
+}
+.ef-chip-muted {
+  fill: var(--pm-color-sunk);
+  stroke: var(--pm-color-muted);
+  stroke-width: 1.1;
+}
+.ef-fig .ef-chip-txt-m {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--pm-color-muted);
+  text-anchor: middle;
+}
+
+/* Typography */
+.ef-fig .ef-key {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  fill: var(--pm-color-muted);
+  text-anchor: start;
+}
+.ef-lbl {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.ef-lbl-l {
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: start;
+}
+.ef-lbl-sm {
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.ef-fig .ef-lbl-ok {
+  font-size: 13.5px;
+  font-weight: 700;
+  fill: var(--pm-color-ok);
+  text-anchor: middle;
+}
+.ef-fig .ef-lbl-ok-sm {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--pm-color-ok);
+  text-anchor: middle;
+}
+.ef-fig .ef-micro {
+  font-size: 10.5px;
+  fill: var(--pm-color-muted);
+  text-anchor: middle;
+}
+
+/* Pillar 2: Modeling Space Grid & Regions */
+.ef-space-bg {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.4;
+}
+.ef-grid {
+  stroke: var(--pm-color-line);
+  stroke-width: 1;
+}
+.ef-online {
+  fill: var(--pm-color-ok-soft);
+  fill-opacity: 0.78;
+  stroke: var(--pm-color-ok);
+  stroke-width: 1.8;
+  stroke-dasharray: 6 4;
+}
+.ef-risk-strip {
+  stroke: none;
+}
+.ef-testset {
+  fill: none;
+  stroke: var(--pm-color-ink);
+  stroke-width: 2;
+}
+.ef-testset-lbl-bg {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.2;
+}
+.ef-risk-lbl-bg {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-danger);
+  stroke-width: 1.3;
+}
+.ef-fig .ef-risk-txt {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--pm-color-danger);
+  text-anchor: middle;
+}
+.ef-sw-ok {
+  fill: var(--pm-color-ok-soft);
+  stroke: var(--pm-color-ok);
+  stroke-width: 1.4;
+}
+.ef-sw-risk {
+  stroke: var(--pm-color-danger);
+  stroke-width: 1.4;
+}
+.ef-fig .ef-leg-txt {
+  font-size: 11px;
+  fill: var(--pm-color-muted);
+  text-anchor: start;
+}
+.ef-fig .ef-neq {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--pm-color-danger);
+  text-anchor: middle;
+}
+
+/* Pillar 3: Bidirectional Verification */
+.ef-fig .ef-lane-sys {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--pm-color-ok);
+  text-anchor: start;
+}
+.ef-fig .ef-lane-grd {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--pm-color-danger);
+  text-anchor: start;
+}
+.ef-node {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-line-strong);
+  stroke-width: 1.4;
+}
+.ef-node-outline {
+  fill: none;
+  stroke: var(--pm-color-ink);
+  stroke-width: 1.4;
+}
+.ef-node-pill {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-line-strong);
+  stroke-width: 1;
+}
+.ef-node--ok {
+  fill: var(--pm-color-ok-soft);
+  stroke: var(--pm-color-ok);
+  stroke-width: 1.6;
+}
+.ef-node--bad {
+  fill: var(--pm-color-danger-soft);
+  stroke: var(--pm-color-danger);
+  stroke-width: 1.6;
+}
+.ef-box-sys {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-ink);
+  stroke-width: 2;
+}
+.ef-box-grd {
+  fill: var(--pm-color-bg);
+  stroke: var(--pm-color-danger);
+  stroke-width: 2;
+}
+.ef-fig .ef-check-txt {
+  font-family: var(--pm-font-mono), ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--pm-color-danger);
+  text-anchor: middle;
+}

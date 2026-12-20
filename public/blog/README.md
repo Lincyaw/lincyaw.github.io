@@ -1,25 +1,88 @@
 # Visual notes
 
-The blog at `/blogs.html` has short, bilingual articles with interactive figures. Each note is written as two MDX
-files under `blog/<slug>/` at the repository root, one per language; `site/blog.mjs` merges them into
-`public/blog/<slug>/index.html` and builds the index page `public/blogs.html`. Both outputs are generated and not
-checked in. This directory keeps what the pages load: `blog.css`, `blog.js` and `components/`. English is the
-default; the language switch and `?lang=zh` select Chinese.
+The blog at `/blogs.html` lists articles from `blog/<slug>/` at the repository root. Choose one entry per folder.
 
-`pnpm serve` and `pnpm build` run the blog build first. While editing, run `pnpm blog:watch` beside a running
-`presmium serve`: it rebuilds on every change under `blog/`, and a page refresh shows the result. `pnpm blog`
-builds once.
+| Article | Files | Published page |
+|---|---|---|
+| Presmium | `index.pmd` | `/blog/<slug>/` |
+| Bilingual MDX | `index.en.mdx` and `index.zh.mdx` | `/blog/<slug>/index.html` |
 
-## Add a note
+`pnpm serve` runs both the blog watcher and the Presmium preview. `pnpm build` creates the full site in
+`dist/web/`. `pnpm blog` generates the shared index, PMD headings and MDX pages in `public/`. The language switch and
+`?lang=zh` select Chinese on the index and MDX pages. English is the default.
 
-Create `blog/<slug>/` with:
+## Add a Presmium article
+
+Put an existing Presmium document and its assets in `blog/my-note/`, or start a new one from the repository root.
+
+```sh
+pnpm exec presmium new blog/my-note --type document --title "My note" --no-git
+pnpm exec presmium studio blog/my-note
+```
+
+The workspace discovers `blog/my-note/index.pmd` automatically. The index card uses `metadata.title`,
+`metadata.description` and `metadata.tags`. An optional `cover.svg` beside the document takes precedence over
+the image asset named by `metadata.cover`. Without a cover the text fills the card. Enabling `slides` or
+`lecture` in `metadata.renderers` adds a link to the presentation. Presmium handles the article, its images
+and any slides.
+
+To use the main site's navigation, type styles, article heading and language switch, add this export to
+`blog/my-note/src/client/viewer.ts`. The extension leaves slides and embedded figures alone.
+
+```ts
+export { default } from '../../../../site/blog-viewer.js'
+```
+
+For a dated entry, add an optional `blog/my-note/blog.yaml`. Dates sort newest first, then by ascending
+`order` on the same day. Undated articles appear last.
+
+```yaml
+date: 2026-12-20
+order: 1
+```
+
+Chapter links use the section titles by default. To shorten them, set `jumps.en` and `jumps.zh` in the same
+YAML file, keyed by section ID. See [the AI evaluation post](../../blog/ai-eval-testing/blog.yaml).
+
+### Add a translation
+
+For a bilingual article with slides and live preview, put the other edition in `en/index.pmd` or
+`zh/index.pmd` beside the original. Give it a unique document ID, its own `metadata.lang` and renderers,
+and a Presmium `metadata.translationOf` record with `entry` set to `../index.pmd` and the source digest.
+Keep section IDs stable for chapter links. The edition can re-export the original's viewer from
+`en/src/client/viewer.ts` with `export { default } from '../../../src/client/viewer'`.
+The index shows one card and links to the matching article and slides. For example, the Chinese
+`/blog/ai-eval-testing/` and English `/blog/ai-eval-testing/en/` each serve a presentation at `slides/`.
+
+For a web-only translation, Presmium also supports `metadata.translations`, for example
+`{ "zh-CN": "locales/zh-CN/index.pmd" }` on an English original. The workspace preview serves the original
+in this case. Run `pnpm build` to check the translated reading page. Choose one approach per language.
+
+## Embed Presmium in MDX
+
+Place a document under the article, for example `blog/my-note/demo/index.pmd`, or refer to another document
+in the workspace. Use the same relative source in both MDX files. The optional `title` can be translated.
+
+```mdx
+<Presmium src="./demo/index.pmd" />
+
+<Presmium src="../../papers/fse26/index.pmd" slides title="Open the slides" />
+```
+
+The first example shows the reading page. The second shows the presentation. Both include a link to open
+the full page. A nested document gets its own Presmium URL and stays off the blog index. Keep it in a
+subdirectory because a top-level `index.pmd` and an MDX pair would claim the same page.
+
+## Add a bilingual MDX article
+
+Create the following files in `blog/<slug>/`.
 
 | File | Holds |
 |---|---|
 | `index.en.mdx` | English frontmatter and text |
 | `index.zh.mdx` | Chinese frontmatter and text, with the same structure |
 | `cover.svg` | the cover on the index page; see Note covers |
-| anything else (`fig/…`, images) | copied as-is to `public/blog/<slug>/`; link it relatively, e.g. `./fig/x.svg` |
+| Images and other article assets | Copied to `public/blog/<slug>/`. Link them relatively, for example `./fig/x.svg`. Nested Presmium folders are built separately. |
 
 Frontmatter, in each language unless noted:
 
@@ -129,9 +192,9 @@ readable when JavaScript is disabled.
 
 ## Note covers
 
-Each entry on `/blogs.html` shows a cover: a small, static, abstract motif that hints at the note's core idea. It is
-not an explainer; the interactive figures live in the article. Write it in `blog/<slug>/cover.svg`; the build inlines
-it into the index page so it follows the light and dark themes. Give the root `<svg>` class `note-cover` and
+An entry on `/blogs.html` can show a small, static, abstract motif that hints at the note's core idea. Save it in
+`blog/<slug>/cover.svg`. The build inlines it into the index page so it follows the light and dark themes.
+Give the root `<svg>` class `note-cover` and
 `aria-hidden="true"`, since the title beside it carries the meaning.
 
 - **One relation.** Show the single tension the note is about, e.g. a check boundary against a spec boundary, or a
@@ -158,6 +221,7 @@ Current covers:
 
 | Note | Motif |
 |---|---|
+| AI Eval | The dashed grid maps the possible scenarios. The solid outline encloses the tested cases. A green pass inside it leaves a failure in the far corner undiscovered. |
 | SpecGuardBench | The dashed spec boundary and a solid check drawn slightly too tight. Gold sits inside both; a valid alternative falls in the hatched gap between them, so the check wrongly rejects it; a violation lies outside both and is crossed out. |
 | Goal2Repo | A staircase of submissions rising toward a dashed target line, with a hatched penalty on the time axis after each failed one; the last step reaches the target as a filled diamond, leaving the rest of the budget dashed. |
 

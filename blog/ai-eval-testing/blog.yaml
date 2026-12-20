@@ -1,0 +1,16 @@
+date: 2026-12-14
+jumps:
+  en:
+    overview: Overview
+    targets: What to test
+    coverage: Coverage
+    methods: Test design
+    grader-audit: Testing the verifier
+    conclusion: Conclusion
+  zh:
+    overview: 概览
+    targets: 被测对象
+    coverage: 覆盖空间
+    methods: 测试方法
+    grader-audit: 验证评分器
+    conclusion: 结语

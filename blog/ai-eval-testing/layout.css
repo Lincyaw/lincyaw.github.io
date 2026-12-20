@@ -1,0 +1,52 @@
+/* The overview and the scheduling example take turns on the same slide. */
+.eval-overview .pm-slide__content {
+  display: grid;
+  align-items: center;
+}
+
+.eval-overview .pm-slide__content > .pm-block {
+  grid-area: 1 / 1;
+}
+
+/* Keep the bottom row of each diagram above the step captions. */
+.pm-slide-fit:has(.bl-shell, .ef-fig) .pm-ui-caption {
+  max-width: min(100%, 68rem);
+  padding-block: var(--pm-space-1);
+}
+
+@media (min-aspect-ratio: 4/5) {
+  .pm-slide-fit:has(.pm-ui-caption) .pm-slide--full[data-captioned]:has(.bl-shell) {
+    padding-bottom: min(
+      calc(var(--pm-slide-height) * 0.29),
+      calc(var(--pm-slide-caption-shown) + 2 * var(--pm-slide-caption-font) * var(--pm-leading-ui) / var(--pm-slide-scale, 1))
+    );
+  }
+}
+
+/* Portrait screens have space for the captions below the canvas. */
+@media (aspect-ratio < 4/5) {
+  .pm-slide-fit:has(.bl-shell, .ef-fig) .pm-present__captions {
+    transform: translateY(100%);
+    align-items: flex-start;
+    --pm-caption-overlay-max-height: 80%;
+  }
+}
+
+/* Allow three lines on phones held in landscape. */
+@media (max-height: 540px) {
+  .pm-slide-fit:has(.bl-shell, .ef-fig) .pm-ui-caption {
+    font-size: min(var(--pm-caption-size), 0.875rem);
+    line-height: 1.35;
+    padding-inline: var(--pm-space-2);
+  }
+}
+
+/* Keep fixed-width borders and gaps proportional on narrow reading pages. */
+@container (width < 480px) {
+  .pm-scene__stage > .pm-scene__layer:has(.bl-shell) {
+    width: 200%;
+    height: 200%;
+    transform: scale(0.5);
+    transform-origin: top left;
+  }
+}

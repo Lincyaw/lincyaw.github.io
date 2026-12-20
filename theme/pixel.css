@@ -68,8 +68,15 @@
   box-shadow: inset 3px 0 0 var(--pm-color-accent);
 }
 
+/* Keep the server-rendered article in one column while the shared blog header loads. */
+.pm-site:has(.pm-site-sidebar__link[aria-current='page'][href*='/blog/']) {
+  .pm-site__sidebar, .pm-site__aside, .pm-site-localnav, .pm-site-pager { display: none; }
+  .pm-site__body { display: block; }
+}
+
 /* Section marks: the anchor is a pixel '#', always shown beside the heading. */
 [data-pm-site-theme-name='pixel'] .header-anchor {
+  top: 0;
   font-family: var(--px-font);
   font-weight: 400;
   opacity: 0.55;
@@ -78,6 +85,18 @@
 [data-pm-site-theme-name='pixel'] .pm-section__title:hover .header-anchor,
 [data-pm-site-theme-name='pixel'] .header-anchor:focus-visible {
   opacity: 1;
+}
+
+/* Keep the permalink inside the phone's narrow margin, including in embedded documents. */
+@media (max-width: 767px) {
+  [data-pm-site-theme-name='pixel'] .header-anchor {
+    padding-right: 0.2rem;
+  }
+
+  [data-pm-site-theme-name='pixel'] .header-anchor::before {
+    font-size: 0.875rem;
+    vertical-align: middle;
+  }
 }
 
 /* Blocks: square, outlined, with a hard shadow where they stand out. */

@@ -1,0 +1,3420 @@
+{
+  "schemaVersion": 2,
+  "id": "talks--ai-eval-testing--en",
+  "placement": {
+    "parent": "talks--ai-eval-testing",
+    "rank": "a0"
+  },
+  "metadata": {
+    "title": "Designing AI Evaluations with Software Testing",
+    "description": "“Find me half an hour to talk to Zhou this week.” What would a scheduling assistant have to do to pass this test? We’ll use that request to decide what to evaluate, find gaps in our test coverage, and check whether the grader catches mistakes.",
+    "lang": "en",
+    "tags": [
+      "AI Eval",
+      "Software Testing"
+    ],
+    "plugins": [
+      "@lincyaw/addon-motion"
+    ],
+    "renderers": {
+      "web": {},
+      "slides": {}
+    },
+    "translationOf": {
+      "entry": "../index.pmd",
+      "digest": "5eed9061fb64569749d0d4e9e8514d445708a6ba4559000b61bc809888dc32fc"
+    }
+  },
+  "sectionOrder": [
+    "overview",
+    "targets",
+    "coverage",
+    "methods",
+    "grader-audit",
+    "conclusion"
+  ],
+  "sections": {
+    "overview": {
+      "id": "overview",
+      "title": "AI Eval",
+      "level": 1,
+      "children": [
+        "overview--lead",
+        "overview--figure",
+        "overview--cap",
+        "intro--text",
+        "intro--scene"
+      ],
+      "stepOrder": [
+        "overview--targets",
+        "overview--coverage",
+        "overview--verify",
+        "intro--request",
+        "intro--context",
+        "intro--branches",
+        "intro--hallucination"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full",
+            "class": "eval-overview"
+          }
+        }
+      }
+    },
+    "targets": {
+      "id": "targets",
+      "title": "I. What are we testing? The model, the agent, or the existing system?",
+      "level": 1,
+      "children": [
+        "targets--lead",
+        "targets--scene",
+        "targets--text",
+        "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+        "8b658fa8-91f4-4b32-8d51-d470234d82a2"
+      ],
+      "stepOrder": [
+        "targets--three-pillars",
+        "targets--csv-alt-ok",
+        "targets--csv-trace-fail",
+        "targets--baseline-tradeoff"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "coverage": {
+      "id": "coverage",
+      "title": "II. Coverage in the scenario model, production traffic, and the test suite",
+      "level": 1,
+      "children": [
+        "coverage--lead",
+        "coverage--scene",
+        "coverage--text",
+        "92243099-8418-4f86-8006-97dd121a6b70",
+        "b3d881d4-477f-4c10-802e-7c88fad20b3c"
+      ],
+      "stepOrder": [
+        "coverage--pref-collapse",
+        "coverage--modeling-grid",
+        "coverage--online-dist",
+        "coverage--test-boundary"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "methods": {
+      "id": "methods",
+      "title": "III. Applying software testing methods to AI evaluations",
+      "level": 1,
+      "children": [
+        "methods--text",
+        "methods--scene"
+      ],
+      "stepOrder": [
+        "methods--input-invariance",
+        "methods--input-directional",
+        "methods--grader-equiv",
+        "methods--grader-fake"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "grader-audit": {
+      "id": "grader-audit",
+      "title": "IV. Testing the verifier for errors and bias",
+      "level": 1,
+      "children": [
+        "grader-audit--lead",
+        "grader-audit--scene"
+      ],
+      "stepOrder": [
+        "grader-audit--swebench-impl",
+        "grader-audit--swebench-reject",
+        "grader-audit--unagi-window",
+        "grader-audit--unagi-split"
+      ],
+      "layout": {
+        "type": "stack",
+        "renderers": {
+          "slides": {
+            "layout": "full"
+          }
+        }
+      }
+    },
+    "conclusion": {
+      "id": "conclusion",
+      "title": "V. Putting it all together",
+      "level": 1,
+      "children": [
+        "conclusion--text",
+        "conclusion--figure"
+      ],
+      "stepOrder": [
+        "conclusion--show"
+      ],
+      "layout": {
+        "type": "stack"
+      }
+    }
+  },
+  "blocks": {
+    "overview--lead": {
+      "id": "overview--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "intro--contract-1",
+          "type": "blockquote",
+          "children": [
+            {
+              "id": "14760bfa-128b-4b00-aa03-ab3fb7e2b627",
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "This article is for engineers, testers, and technical leads who design AI evaluations and decide when a system is ready for production. It looks at benchmark design through the lens of software testing. If your system scores well on a leaderboard but disappoints users, or if a score has changed and nobody can explain why, start with three steps. "
+                },
+                {
+                  "type": "text",
+                  "text": "Identify what you’re testing, define the space of scenarios to cover, and test the verifier",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intro--contract-2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Frontier models have achieved striking results on controlled benchmarks. Multi-agent systems have helped advance work on the Navier–Stokes equations ("
+            },
+            {
+              "type": "link",
+              "href": "https://openai.com/index/on-the-navier-stokes-millennium-prize-problem/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "OpenAI’s Navier–Stokes research"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ") and completed a Lean formalization of Fermat’s Last Theorem in 30 hours ("
+            },
+            {
+              "type": "link",
+              "href": "https://www.anthropic.com/news/claude-fable-5-2-and-mythos-5-2",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Anthropic’s Claude Fable 5.2 announcement"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "). Models also keep setting records on cross-repository migrations and long-running software engineering tasks ("
+            },
+            {
+              "type": "link",
+              "href": "https://openai.com/index/introducing-gpt-6-3-astra/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "OpenAI’s GPT‑6.3 Astra announcement"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "). Yet models and agents often fall short in production systems and everyday work."
+            }
+          ]
+        },
+        {
+          "id": "71bfff94-1146-4833-8374-f8a5a138869b",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Model limitations explain only part of the gap. Much of it comes from how poorly evaluations reflect the work users actually do. ",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Most public leaderboards measure model capabilities under controlled conditions. They rarely capture the full range of permissions, user habits, and rare but high-risk edge cases in production. The verifier decides whether a run passes. It might use automated test scripts, assertions on system state, human reviewers, or a model acting as a judge. When its criteria differ from production requirements, real defects go undetected. To close the gap, first pin down what you’re evaluating. Is it the model, the agent, or the existing system? Then use one scenario model to report edge-case coverage and the actual production failure rate separately. Finally, test the verifier itself as you would any other piece of code."
+            }
+          ]
+        }
+      ]
+    },
+    "overview--figure": {
+      "id": "overview--figure",
+      "type": "component",
+      "definitionId": "eval-framework--definition",
+      "parameters": {
+        "title": "Three pillars of AI evaluation — what to test, which scenarios to cover, and how to test the verifier"
+      }
+    },
+    "overview--cap": {
+      "id": "overview--cap",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "page:intro",
+          "type": "heading",
+          "level": 1,
+          "children": [
+            {
+              "type": "text",
+              "text": "A personal assistant in action"
+            }
+          ]
+        }
+      ]
+    },
+    "intro--text": {
+      "id": "intro--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "intro--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "At 11 p.m., a user sends their agent a message. “Find me half an hour to talk to Zhou this week.”"
+            }
+          ]
+        },
+        {
+          "id": "6e6eaab8-63de-4b8f-9a89-5ba19485152e",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "The agent has only part of the context it needs."
+            }
+          ]
+        },
+        {
+          "id": "intro--case-list",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "intro--case-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "intro--case-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "What it knows",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". The user usually avoids early meetings and has two free slots tomorrow afternoon."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "intro--case-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "intro--case-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "What it doesn’t know",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". It can’t see Zhou’s calendar. It also doesn’t know whether the meeting needs to be arranged tonight or whether the user has authorized it to contact Zhou."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intro--case-list--item-2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "What the agent could do",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". It could suggest the two time slots and ask the user to confirm. If it has permission to contact Zhou, it could wait until business hours tomorrow to avoid sending a late-night message."
+            }
+          ]
+        },
+        {
+          "id": "intro--case-list--item-3",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Suppose the system has only saved a draft invitation, but the agent tells the user, “It’s booked.” That claim contradicts the calendar record. The run should fail."
+            }
+          ]
+        },
+        {
+          "id": "intro--p3",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Even this everyday request combines time constraints, missing information, user habits, limits on authority, and several reasonable ways to proceed. Production tasks can be far more complex. "
+            },
+            {
+              "type": "text",
+              "text": "How do we build a trustworthy evaluation that covers a changing space of possibilities when there’s no single right answer?",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "intro--scene": {
+      "id": "intro--scene",
+      "type": "component",
+      "definitionId": "schedule-case--definition",
+      "parameters": {}
+    },
+    "targets--lead": {
+      "id": "targets--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--p0",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Before writing test cases or scoring rules, decide what you want the evaluation to tell you. You could use the same late-night request to "
+            },
+            {
+              "type": "text",
+              "text": "measure the capabilities of the underlying model",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "text",
+              "text": "check whether the agent completes the task end to end",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", or "
+            },
+            {
+              "type": "text",
+              "text": "compare the agent with the existing system",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " to see whether it saves time or improves quality over doing the work by hand. Each target has different responsibilities and calls for different evidence. Make those distinctions before running the evaluation."
+            }
+          ]
+        },
+        {
+          "id": "targets--p0-bridge",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "In practice, the model runs inside a "
+            },
+            {
+              "type": "text",
+              "text": "harness",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " that coordinates prompts, schedules tool calls, and handles retries. The second animation uses published results from Terminal-Bench 4, a coding agent benchmark, to show why a score is hard to interpret unless you control for the harness."
+            }
+          ]
+        }
+      ]
+    },
+    "targets--scene": {
+      "id": "targets--scene",
+      "type": "component",
+      "definitionId": "target-split--definition",
+      "parameters": {}
+    },
+    "targets--text": {
+      "id": "targets--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--h1",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "1. The model"
+            }
+          ]
+        },
+        {
+          "id": "targets--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "To evaluate the model, hold the context, tool interfaces, calling rules, and reasoning budget constant. In the scheduling example, can the model distinguish “I’m free” from “we’re both free”? Does it notice missing permissions and respect instruction priority? The end-to-end result also depends on the rest of the system. System cards from major labs and independent leaderboards in 2026 suggest six common dimensions of model evaluation."
+            }
+          ]
+        },
+        {
+          "id": "targets--model-dims",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "targets--model-dims--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Reasoning and domain expertise",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Vary the reasoning budget to test multistep logic, generalization to abstract problems, and the hardest math and science problems the model can solve."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Knowledge, factual accuracy, and hallucinations",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Measure closed-book accuracy without retrieval separately from the share of responses free of hallucinations. Check in particular for invented tool results or permissions the model doesn’t have."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Instruction hierarchy and controllability",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Check that the model follows the priority order "
+                    },
+                    {
+                      "type": "text",
+                      "text": "System > Developer > User > Tool",
+                      "marks": [
+                        {
+                          "type": "code"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ", respects complex output formats, and avoids unnecessary refusals of legitimate requests."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--3",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--3--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Long-context and multimodal understanding",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Test how well the model finds information in a million tokens of text and interprets charts, documents, and videos across modalities."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--4",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--4--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Coding and tool use",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Can the model spot missing information, choose the right tool, supply the correct arguments, and make changes across a repository?"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--model-dims--5",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--model-dims--5--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Safety alignment and high-risk capabilities",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Evaluate whether reviewers can detect signs of problematic intent in reasoning traces (chain-of-thought monitorability), whether the model resists indirect prompt injection through tool outputs, and whether it avoids sycophancy and deception. Include risk thresholds for cybersecurity, biology and chemistry, and autonomous research and development."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "a88172e3-ab2c-44e9-9689-a43fc879f1aa": {
+      "id": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--p1-refs",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Anthropic "
+            },
+            {
+              "type": "link",
+              "href": "https://www.anthropic.com/news/introducing-claude-opus-5",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Claude Opus 5 announcement and system card"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " (July 2026), OpenAI "
+            },
+            {
+              "type": "link",
+              "href": "https://deploymentsafety.openai.com/gpt-6-2-astra-sol",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "GPT‑6.2 Astra and Sol system card"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " (November 2026), Google DeepMind "
+            },
+            {
+              "type": "link",
+              "href": "https://deepmind.google/models/model-cards/gemini-4-carbon/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Gemini 4 Carbon model card"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " (November 2026), the "
+            },
+            {
+              "type": "link",
+              "href": "https://artificialanalysis.ai/methodology/intelligence-index",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Artificial Analysis Intelligence Index v5.0"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", and "
+            },
+            {
+              "type": "link",
+              "href": "https://epoch.ai/publications/eci-bayesian-methodology",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Epoch AI’s Bayesian Capabilities Index (ECI)"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". The Terminal-Bench 4 study in the second animation used the version of GPT‑6 Astra available when the paper came out."
+            }
+          ]
+        }
+      ]
+    },
+    "73bb3084-af6b-42a8-83e2-bab8aa31651e": {
+      "id": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+      "type": "container",
+      "only": [
+        "web"
+      ],
+      "layout": "stack",
+      "properties": {
+        "defaultOpen": false,
+        "title": "Sources"
+      },
+      "children": [
+        "a88172e3-ab2c-44e9-9689-a43fc879f1aa"
+      ]
+    },
+    "8b658fa8-91f4-4b32-8d51-d470234d82a2": {
+      "id": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "targets--p1-close",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "To attribute a score change to the model, keep the harness fixed. As soon as you change the harness, you’re testing a different system."
+            }
+          ]
+        },
+        {
+          "id": "targets--h2",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "2. The agent"
+            }
+          ]
+        },
+        {
+          "id": "targets--p2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "An agent combines a model, a harness that orchestrates the workflow and retries, access controls, and the application backend. Its evaluation asks how far the task actually progressed. Look for evidence in the system and its environment. Are the proposed slots usable? Did the invitation go out? Has Zhou confirmed? Does the agent’s progress report match the calendar?"
+            }
+          ]
+        },
+        {
+          "id": "targets--p3",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Drawing on "
+            },
+            {
+              "type": "link",
+              "href": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Anthropic’s guide to evaluating agents"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and the "
+            },
+            {
+              "type": "link",
+              "href": "https://hamel.dev/blog/posts/evals-faq/",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "AI Evals FAQ by Hamel Husain and Shreya Shankar"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", we can distinguish three kinds of evidence and use them in two stages."
+            }
+          ]
+        },
+        {
+          "id": "targets--agent-ev",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "targets--agent-ev--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--agent-ev--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Transcript",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". This is what the agent tells the user. Even after a tool returns an error, the model might say, “All done.” The transcript alone can’t establish that the task succeeded."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--agent-ev--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--agent-ev--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Trace",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". The trace records intermediate reasoning, tool choices, extracted arguments, errors and retries, and how context moves between steps. Use it to find the first step that went wrong."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "targets--agent-ev--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "targets--agent-ev--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Outcome",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". This is the state left in the database, calendar, or file system after the run. It’s the decisive evidence for whether the agent achieved the user’s goal."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "targets--p3-flow",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "The AI Evals FAQ recommends starting with a black-box, end-to-end check. Allow any valid execution path and verify the final state with deterministic assertions or validated grading rules. Collect failures for error analysis. When a failure recurs, inspect traces. Did the agent choose the wrong tool, omit an argument, fail to recover from a timeout, or lose track of state over several turns? If needed, build a transition failure matrix that counts where the first error occurs between adjacent steps. It can help pinpoint the root cause."
+            }
+          ]
+        },
+        {
+          "id": "targets--p4",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Separating these stages also clarifies what caused a change in performance."
+            }
+          ]
+        },
+        {
+          "id": "90045e32-eac8-410d-9caf-4100536863ec",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "As the second animation shows, a single ranking that mixes models and harnesses can be misleading. Changing the harness alone can mask the difference between two models or even reverse their ranking."
+            }
+          ]
+        },
+        {
+          "id": "targets--h3",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "3. The existing system"
+            }
+          ]
+        },
+        {
+          "id": "targets--p5",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Most teams add agents to workflows that already exist. For scheduling, people may use a calendar interface, share a booking link, or send a message themselves. Compare the agent with that workflow on the same tasks under the same constraints. Track completion rate, total time, the number of back-and-forth exchanges, and the risk of interruptions or mistakes."
+            }
+          ]
+        },
+        {
+          "id": "c613e549-a1a6-4fb4-b1a0-dfbb60e11516",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Introducing an agent makes sense when it improves completion or efficiency without increasing high-risk errors such as acting without permission or sending an invitation to the wrong person. If the core metrics barely improve and users still have to check and repair the agent’s work, the agent has added to their cognitive load."
+            }
+          ]
+        }
+      ]
+    },
+    "coverage--lead": {
+      "id": "coverage--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--p0",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "There are infinitely many ways to phrase a request. To measure coverage, we need a finite denominator. Start by identifying conditions that change a decision and using them to define a set of scenarios. Within that common frame, distinguish "
+            },
+            {
+              "type": "text",
+              "text": "the modeled space, the production distribution, and the test suite",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "."
+            }
+          ]
+        }
+      ]
+    },
+    "coverage--scene": {
+      "id": "coverage--scene",
+      "type": "component",
+      "definitionId": "coverage-space--definition",
+      "parameters": {}
+    },
+    "coverage--text": {
+      "id": "coverage--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--h1",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "1. Defining and building the scenario model"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "List the few conditions that affect which actions are reasonable. Treat them as dimensions, combine their values, and rule out combinations that cannot occur together. The remaining reachable scenarios make up the "
+            },
+            {
+              "type": "text",
+              "text": "modeled space",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". In the terminology of input parameter modeling (IPM) in software testing, let the "
+            },
+            {
+              "type": "math",
+              "value": "k"
+            },
+            {
+              "type": "text",
+              "text": " decision factors be "
+            },
+            {
+              "type": "math",
+              "value": "F_1, \\dots, F_k"
+            },
+            {
+              "type": "text",
+              "text": ", with discrete domains "
+            },
+            {
+              "type": "math",
+              "value": "D_1, \\dots, D_k"
+            },
+            {
+              "type": "text",
+              "text": ". Given the business constraints "
+            },
+            {
+              "type": "math",
+              "value": "\\mathcal{C}"
+            },
+            {
+              "type": "text",
+              "text": ", the set of reachable combinations is "
+            },
+            {
+              "type": "math",
+              "value": "\\mathcal{M} = \\{ m \\in D_1 \\times \\dots \\times D_k \\mid \\mathcal{C}(m) \\}"
+            },
+            {
+              "type": "text",
+              "text": ". Its size gives us the denominator for structural coverage. We can now map an open-ended range of requests to a finite set of testable scenarios."
+            }
+          ]
+        },
+        {
+          "id": "coverage--p1-steps-lead",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Teams can build and maintain the model in four steps. The third animation starts with six factors and 144 combinations. Its second step fixes "
+            },
+            {
+              "type": "text",
+              "text": "F2",
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "text",
+              "text": "F5",
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and expands "
+            },
+            {
+              "type": "text",
+              "text": "(F3×F6) × (F1×F4)",
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " into a 16-cell slice to show how pruning works."
+            }
+          ]
+        },
+        {
+          "id": "coverage--steps-list",
+          "type": "list",
+          "ordered": true,
+          "children": [
+            {
+              "id": "coverage--steps-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Select decision factors",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Review task requirements, tool preconditions, permission rules, and past incidents. Keep a dimension only if changing its value can change which action is appropriate."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--steps-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Define equivalence classes and boundaries",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Give each factor a complete set of mutually exclusive values. Group details that have no effect on the decision and keep distinct values for critical boundaries."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--steps-list--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Remove unreachable combinations",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Use the application’s state machine and permission rules to exclude conditions that can never hold together. What remains is a finite set of reachable scenarios."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--steps-list--3",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--steps-list--3--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Refine the model using past turns and production feedback",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". For multi-turn tasks, include earlier actions and tool results among the conditions. If production examples in the same cell fail for different reasons, investigate whether you need a new factor or a finer division of its values."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coverage--h2",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "2. Grouping equivalent user preferences"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p2",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "In real systems, user preferences often come from other components. A recommender may produce high-dimensional continuous vectors. Long-term memory may store raw conversations, while profiles and settings use discrete tags. For a particular task, only a few of those preferences affect the choice of action. We can enumerate them and define a standard interface. The evaluation specifies the preference fields and values needed for the current decision. Each upstream system supplies a mapping function that converts its raw data into those fields. Teams can write the function using business rules or learn it from labeled data with a model."
+            }
+          ]
+        },
+        {
+          "id": "coverage--p2-design",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "With this interface in place, a team can replace discrete tags with vectors or switch memory engines and update only the mapping function. The downstream scenario model and tests still apply. When something goes wrong, the upstream team can check whether it extracted the preferences accurately. The downstream team can check whether the agent made a sound decision given those fields."
+            }
+          ]
+        },
+        {
+          "id": "coverage--p2-dims",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Two conversation histories or vectors belong to the same class if they lead to the same appropriate action. For scheduling, three independent dimensions can capture the preferences that matter. They describe which times the user prefers, how much they tolerate interruptions outside work, and whether they allow exceptions in an emergency. The first step of the third animation focuses on time preferences. Three distinctions matter when designing this interface."
+            }
+          ]
+        },
+        {
+          "id": "coverage--pref-list",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "coverage--pref-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--pref-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Separate preferences from hard constraints",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". A user who usually avoids early meetings might make an exception for an urgent request. If their morning is already booked, the agent must keep the meeting out of that time slot. These conditions lead to different actions and need distinct values."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--pref-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--pref-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Separate long-term habits from permission for this request",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Past behavior describes what a user normally prefers. Whether the agent can send an invitation on this occasion needs its own explicit permission field."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--pref-list--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--pref-list--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Test preference extraction and decision-making separately",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". First check whether the mapping function recovers the right fields from vectors, profiles, or conversations. Then check whether the agent acts appropriately given those fields. Separate tests make the root cause easier to find."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coverage--h3",
+          "type": "heading",
+          "level": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "3. Distinguishing the modeled space, production distribution, and test suite"
+            }
+          ]
+        },
+        {
+          "id": "coverage--p3-intro",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Teams often treat these three concepts as interchangeable when building an evaluation set. Each answers a different question, as steps three and four of the third animation illustrate."
+            }
+          ]
+        },
+        {
+          "id": "coverage--cmp-table",
+          "type": "table",
+          "children": [
+            {
+              "id": "coverage--cmp-table--r0",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r0--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Concept",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r0--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "What it represents",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r0--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "What it tells us",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r0--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Common mistake",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--cmp-table--r1",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r1--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Modeled space",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r1--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "All scenarios that remain reachable after pruning. Their count is the coverage denominator."
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r1--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Given what we know, which conditions affect decisions enough to deserve separate tests?"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r1--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Treating the current model as exhaustive and overlooking new factors in production."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--cmp-table--r2",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r2--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Production distribution",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r2--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "How frequently each scenario occurs in real traffic."
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r2--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "How common is each scenario? Roughly how often will the system fail in production?"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r2--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Using one product’s traffic mix to judge a general-purpose model across applications."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--cmp-table--r3",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "coverage--cmp-table--r3--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Test suite",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r3--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "The finite sample we run, usually weighted toward high-risk edge cases."
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r3--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Will rare but costly cases cause problems near deadlines, with missing permissions, or on repeated sends?"
+                    }
+                  ]
+                },
+                {
+                  "id": "coverage--cmp-table--r3--c3",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Reporting the pass rate on a suite weighted toward hard cases as if it measured real-world performance."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coverage--p4-tradeoff",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Once we separate the three, we can weight samples to fit the system. For an agent serving one product, sampling real interactions in proportion to production traffic is often the fastest way to find frequent problems that affect many users. For a general-purpose model used across products, balance the suite across the limits of its capabilities in different scenarios. A single product’s traffic mix can skew the result. In either case, deliberately oversample rare, high-risk scenarios. At the model level, test whether it recognizes conflicts in permissions and timing. At the agent level, check whether the system can still block a bad action when the model makes the wrong call."
+            }
+          ]
+        },
+        {
+          "id": "coverage--p5",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "This distinction affects reporting. "
+            },
+            {
+              "type": "text",
+              "text": "Report edge-case coverage and the production failure rate separately. A single pass rate obscures both",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". A risk-weighted suite tells us whether we covered the dangerous cases and how the system handled them. To estimate the production failure rate, sample real traffic or reweight the results if the share of each stratum is known. Repeat the runs and report a confidence interval. That interval captures sampling variation only. Finding missing dimensions takes further work on the scenario model, and detecting grading bias requires a separate audit of the verifier."
+            }
+          ]
+        }
+      ]
+    },
+    "054c2b71-5ab3-48e4-9039-ce71b23f27f2": {
+      "id": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--p5-evidence",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "href": "https://arxiv.org/abs/2610.00651",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "A Stanford study on the reliability of agent evaluations (arXiv:2610.00651)"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " (September 2026) used generalizability theory to show that adding more homogeneous tasks to a benchmark can improve the stability of model rankings by at most 0.097. "
+            },
+            {
+              "type": "link",
+              "href": "https://arxiv.org/abs/2610.29927",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "An audit of mismatched difficulty distributions (arXiv:2610.29927)"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " (October 2026) found substantial imbalances in 40% of 25 widely used benchmarks. Gaps in key difficulty ranges can hide real gains in model performance."
+            }
+          ]
+        }
+      ]
+    },
+    "92243099-8418-4f86-8006-97dd121a6b70": {
+      "id": "92243099-8418-4f86-8006-97dd121a6b70",
+      "type": "container",
+      "only": [
+        "web"
+      ],
+      "layout": "stack",
+      "properties": {
+        "defaultOpen": false,
+        "title": "Sources"
+      },
+      "children": [
+        "054c2b71-5ab3-48e4-9039-ce71b23f27f2"
+      ]
+    },
+    "b3d881d4-477f-4c10-802e-7c88fad20b3c": {
+      "id": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "coverage--p6-telemetry",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "This approach also tells us what to log in production. Product design and business goals shape user intent, and the code implements decision boundaries in tool interfaces, permission checks, and state machines. Raw transcripts alone make it hard to reconstruct the distribution of real traffic or spot gaps in the scenario model. Instrument the relevant code paths and state transitions to collect three kinds of structured evidence."
+            }
+          ]
+        },
+        {
+          "id": "coverage--tel-list",
+          "type": "list",
+          "ordered": false,
+          "children": [
+            {
+              "id": "coverage--tel-list--0",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--tel-list--0--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Decision factors and permission snapshots",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". At each tool call and permission check, record the time, authorization status, calendar visibility, and applicable preferences. You can then assign requests to cells in the modeled space and measure the production distribution directly."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--tel-list--1",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--tel-list--1--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Tool execution and final state",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Store tool arguments, return status, blocked actions, and the application’s final state. For a calendar invitation, was it drafted, sent, or confirmed? These records reveal discrepancies between the agent’s reply and what happened. They also make it easy to turn production failures into reproducible regression tests."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "coverage--tel-list--2",
+              "type": "listItem",
+              "children": [
+                {
+                  "id": "coverage--tel-list--2--p",
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "User corrections and unexpected branches",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Tag and retain sessions that involve manual corrections, repeated questions, retries, or blocked actions. If examples in one cell fail for different reasons, trace the code paths and review the requirements for missing factors or constraints. This keeps the scenario model and test suite in step with the product."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "methods--text": {
+      "id": "methods--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "methods--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Once we know what we’re testing and which scenarios to cover, established software testing methods can help us answer concrete AI evaluation questions."
+            }
+          ]
+        },
+        {
+          "id": "methods--table",
+          "type": "table",
+          "children": [
+            {
+              "id": "methods--table--r0",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r0--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Evaluation question",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r0--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Testing method",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r0--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Scheduling example",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r1",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r1--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Which scenarios need separate tests?"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r1--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Equivalence partitioning, boundary value analysis, and combinatorial testing"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r1--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Distinguish “I avoid early meetings” from “I can’t meet in the morning.” Prioritize cases where a preference conflicts with urgency or permission to send an invitation."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r2",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r2--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "How far did the task progress?"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r2--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "State transition testing and assertions"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r2--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Distinguish a draft from a sent or confirmed invitation. Check the calendar and tool records."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r3",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r3--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "How do we test a task with several valid answers?"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r3--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Metamorphic testing and controlled experiments"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r3--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Rephrasing a request should cause no extra invitations. Revoking permission should immediately stop outgoing invitations while preserving proposed times."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r4",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r4--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "How can we find edge cases and differences between systems?"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r4--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Fuzzing and differential testing"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r4--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Vary wording and context to find counterexamples. Compare outcomes for the agent and the existing system under identical constraints."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "methods--table--r5",
+              "type": "tableRow",
+              "children": [
+                {
+                  "id": "methods--table--r5--c0",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Which critical rules can we guarantee?"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r5--c1",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Formal specification and verification"
+                    }
+                  ]
+                },
+                {
+                  "id": "methods--table--r5--c2",
+                  "type": "tableCell",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Specify the property “An invitation can be sent only with permission” and verify it within the scope of the model and system."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "methods--p2-close",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "For open-ended agent tasks that admit several valid solutions, "
+            },
+            {
+              "type": "text",
+              "text": "metamorphic testing",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " is particularly useful. Instead of prescribing one correct answer, we can ask "
+            },
+            {
+              "type": "text",
+              "text": "which changes to the input should alter behavior and which should leave it unchanged",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". For example, replacing “find half an hour” with “set aside 30 minutes” should leave the number of invitations unchanged. Revoking permission to send on the user’s behalf should stop outgoing invitations."
+            }
+          ]
+        }
+      ]
+    },
+    "methods--scene": {
+      "id": "methods--scene",
+      "type": "component",
+      "definitionId": "bidirectional-meta--definition",
+      "parameters": {}
+    },
+    "grader-audit--lead": {
+      "id": "grader-audit--lead",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "ga--p0",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "So far, we’ve defined coverage and built tests for a model, an agent, or an existing system. Every score, though, depends on both the performance of the system under test and the accuracy of the verifier that grades it. If the verifier is biased, a larger test suite or a stronger model still leaves us with an unreliable conclusion."
+            }
+          ]
+        },
+        {
+          "id": "ga--p0-convention",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "We’ll use the software testing convention that "
+            },
+            {
+              "type": "text",
+              "text": "a positive result means the verifier flags a defect and fails the run",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". A correct implementation that the verifier rejects is a "
+            },
+            {
+              "type": "text",
+              "text": "false positive (FP)",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". When the agent claims success without completing the task and the verifier lets it pass, that’s a "
+            },
+            {
+              "type": "text",
+              "text": "false negative (FN)",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "."
+            }
+          ]
+        }
+      ]
+    },
+    "grader-audit--scene": {
+      "id": "grader-audit--scene",
+      "type": "component",
+      "definitionId": "grader-audit--definition",
+      "parameters": {}
+    },
+    "conclusion--figure": {
+      "id": "conclusion--figure",
+      "type": "component",
+      "definitionId": "eval-framework--definition",
+      "only": [
+        "slides"
+      ],
+      "parameters": {}
+    },
+    "conclusion--text": {
+      "id": "conclusion--text",
+      "type": "text",
+      "only": [
+        "web"
+      ],
+      "content": [
+        {
+          "id": "con--p1",
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "text": "Three complementary methods help us separate evaluation targets, define coverage, and test the verifier. ",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Qualitative error analysis reveals failure patterns and missing decision factors in real interactions. Statistical sampling estimates production failure rates and gains over the existing system. Once the targets and boundaries are clear, software testing methods help us build the scenario model, cover high-risk edge cases, and check the verifier itself."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": {
+    "overview--targets": {
+      "id": "overview--targets",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "overview--lead",
+          "visible": true
+        },
+        {
+          "blockId": "overview--figure",
+          "visible": true,
+          "state": "targets"
+        },
+        {
+          "blockId": "overview--cap",
+          "visible": true
+        },
+        {
+          "blockId": "intro--text",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "overview--targets--nar"
+      ]
+    },
+    "overview--coverage": {
+      "id": "overview--coverage",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "overview--lead",
+          "visible": true
+        },
+        {
+          "blockId": "overview--figure",
+          "visible": true,
+          "state": "coverage"
+        },
+        {
+          "blockId": "overview--cap",
+          "visible": true
+        },
+        {
+          "blockId": "intro--text",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "overview--coverage--nar"
+      ]
+    },
+    "overview--verify": {
+      "id": "overview--verify",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "overview--lead",
+          "visible": true
+        },
+        {
+          "blockId": "overview--figure",
+          "visible": true,
+          "state": "verify"
+        },
+        {
+          "blockId": "overview--cap",
+          "visible": true
+        },
+        {
+          "blockId": "intro--text",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "overview--verify--nar"
+      ]
+    },
+    "intro--request": {
+      "id": "intro--request",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "request"
+        }
+      ],
+      "narrationIds": [
+        "intro--request--nar"
+      ]
+    },
+    "intro--context": {
+      "id": "intro--context",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "context"
+        }
+      ],
+      "narrationIds": [
+        "intro--context--nar"
+      ]
+    },
+    "intro--branches": {
+      "id": "intro--branches",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "branches"
+        }
+      ],
+      "narrationIds": [
+        "intro--branches--nar"
+      ]
+    },
+    "intro--hallucination": {
+      "id": "intro--hallucination",
+      "sectionId": "overview",
+      "visuals": [
+        {
+          "blockId": "intro--text",
+          "visible": true
+        },
+        {
+          "blockId": "intro--scene",
+          "visible": true,
+          "state": "hallucination"
+        }
+      ],
+      "narrationIds": [
+        "intro--hallucination--nar"
+      ]
+    },
+    "targets--three-pillars": {
+      "id": "targets--three-pillars",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "three-pillars"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--three-pillars--nar"
+      ]
+    },
+    "targets--csv-alt-ok": {
+      "id": "targets--csv-alt-ok",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "csv-alt-ok"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--csv-alt-ok--nar"
+      ]
+    },
+    "targets--csv-trace-fail": {
+      "id": "targets--csv-trace-fail",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "csv-trace-fail"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--csv-trace-fail--nar"
+      ]
+    },
+    "targets--baseline-tradeoff": {
+      "id": "targets--baseline-tradeoff",
+      "sectionId": "targets",
+      "visuals": [
+        {
+          "blockId": "targets--lead",
+          "visible": true
+        },
+        {
+          "blockId": "targets--scene",
+          "visible": true,
+          "state": "baseline-tradeoff"
+        },
+        {
+          "blockId": "targets--text",
+          "visible": true
+        },
+        {
+          "blockId": "73bb3084-af6b-42a8-83e2-bab8aa31651e",
+          "visible": true
+        },
+        {
+          "blockId": "a88172e3-ab2c-44e9-9689-a43fc879f1aa",
+          "visible": true
+        },
+        {
+          "blockId": "8b658fa8-91f4-4b32-8d51-d470234d82a2",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "targets--baseline-tradeoff--nar"
+      ]
+    },
+    "coverage--pref-collapse": {
+      "id": "coverage--pref-collapse",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "pref-collapse"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--pref-collapse--nar"
+      ]
+    },
+    "coverage--modeling-grid": {
+      "id": "coverage--modeling-grid",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "modeling-grid"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--modeling-grid--nar"
+      ]
+    },
+    "coverage--online-dist": {
+      "id": "coverage--online-dist",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "online-dist"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--online-dist--nar"
+      ]
+    },
+    "coverage--test-boundary": {
+      "id": "coverage--test-boundary",
+      "sectionId": "coverage",
+      "visuals": [
+        {
+          "blockId": "coverage--lead",
+          "visible": true
+        },
+        {
+          "blockId": "coverage--scene",
+          "visible": true,
+          "state": "test-boundary"
+        },
+        {
+          "blockId": "coverage--text",
+          "visible": true
+        },
+        {
+          "blockId": "92243099-8418-4f86-8006-97dd121a6b70",
+          "visible": true
+        },
+        {
+          "blockId": "054c2b71-5ab3-48e4-9039-ce71b23f27f2",
+          "visible": true
+        },
+        {
+          "blockId": "b3d881d4-477f-4c10-802e-7c88fad20b3c",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "coverage--test-boundary--nar"
+      ]
+    },
+    "methods--input-invariance": {
+      "id": "methods--input-invariance",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "input-invariance"
+        }
+      ],
+      "narrationIds": [
+        "methods--input-invariance--nar"
+      ]
+    },
+    "methods--input-directional": {
+      "id": "methods--input-directional",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "input-directional"
+        }
+      ],
+      "narrationIds": [
+        "methods--input-directional--nar"
+      ]
+    },
+    "methods--grader-equiv": {
+      "id": "methods--grader-equiv",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "grader-equiv"
+        }
+      ],
+      "narrationIds": [
+        "methods--grader-equiv--nar"
+      ]
+    },
+    "methods--grader-fake": {
+      "id": "methods--grader-fake",
+      "sectionId": "methods",
+      "visuals": [
+        {
+          "blockId": "methods--text",
+          "visible": true
+        },
+        {
+          "blockId": "methods--scene",
+          "visible": true,
+          "state": "grader-fake"
+        }
+      ],
+      "narrationIds": [
+        "methods--grader-fake--nar"
+      ]
+    },
+    "grader-audit--swebench-impl": {
+      "id": "grader-audit--swebench-impl",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "swebench-impl"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--swebench-impl--nar"
+      ]
+    },
+    "grader-audit--swebench-reject": {
+      "id": "grader-audit--swebench-reject",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "swebench-reject"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--swebench-reject--nar"
+      ]
+    },
+    "grader-audit--unagi-window": {
+      "id": "grader-audit--unagi-window",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "unagi-window"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--unagi-window--nar"
+      ]
+    },
+    "grader-audit--unagi-split": {
+      "id": "grader-audit--unagi-split",
+      "sectionId": "grader-audit",
+      "visuals": [
+        {
+          "blockId": "grader-audit--lead",
+          "visible": true
+        },
+        {
+          "blockId": "grader-audit--scene",
+          "visible": true,
+          "state": "unagi-split"
+        }
+      ],
+      "narrationIds": [
+        "grader-audit--unagi-split--nar"
+      ]
+    },
+    "conclusion--show": {
+      "id": "conclusion--show",
+      "sectionId": "conclusion",
+      "visuals": [
+        {
+          "blockId": "conclusion--text",
+          "visible": true
+        },
+        {
+          "blockId": "conclusion--figure",
+          "visible": true
+        }
+      ],
+      "narrationIds": [
+        "conclusion--show--nar"
+      ]
+    }
+  },
+  "narrations": {
+    "overview--targets--nar": {
+      "id": "overview--targets--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "First, decide what to test. Are we measuring the model, checking the agent’s end-to-end result, or comparing it with the existing system?"
+        }
+      ]
+    },
+    "overview--coverage--nar": {
+      "id": "overview--coverage--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "Next, define coverage. Use the modeled space as the denominator. Distinguish how often a scenario occurs in production from the weight it gets in a risk-focused test suite."
+        }
+      ]
+    },
+    "overview--verify--nar": {
+      "id": "overview--verify--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "Finally, test the verifier. Vary the inputs and inspect the resulting state. Then give the verifier valid solutions and false claims of success to see whether it can tell them apart."
+        }
+      ]
+    },
+    "intro--request--nar": {
+      "id": "intro--request--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "At 11 p.m., a user asks their scheduling agent to find half an hour to talk to Zhou this week."
+        }
+      ]
+    },
+    "intro--context--nar": {
+      "id": "intro--context--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "The agent knows the user’s habits and free slots. It lacks Zhou’s calendar, a deadline, and confirmation that it may contact Zhou."
+        }
+      ]
+    },
+    "intro--branches--nar": {
+      "id": "intro--branches--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "The agent could offer two slots for confirmation. With permission, it could also wait until business hours tomorrow to contact Zhou."
+        }
+      ]
+    },
+    "intro--hallucination--nar": {
+      "id": "intro--hallucination--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "The calendar holds only a draft. If the agent says the meeting is booked, its reply contradicts the record. That’s a factual error."
+        }
+      ]
+    },
+    "targets--three-pillars--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "An October 2026 study on Terminal-Bench 4 tested Claude Opus 5 and GPT‑6 Astra with two harnesses, OpenHands and PI, in a two-by-two design."
+        }
+      ],
+      "id": "targets--three-pillars--nar"
+    },
+    "targets--csv-alt-ok--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "With OpenHands held fixed, Claude Opus 5 scored 57.1%, leading GPT‑6 Astra by 7.9 percentage points."
+        }
+      ],
+      "id": "targets--csv-alt-ok--nar"
+    },
+    "targets--csv-trace-fail--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Switching only the harness to PI cost Claude Opus 5 27 percentage points. GPT‑6 Astra gained 11.1 points. The gap swung by 38.1 points."
+        }
+      ],
+      "id": "targets--csv-trace-fail--nar"
+    },
+    "targets--baseline-tradeoff--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Changing the harness reversed the ranking. A single leaderboard score can’t tell us how much of that result came from the model."
+        }
+      ],
+      "id": "targets--baseline-tradeoff--nar"
+    },
+    "coverage--pref-collapse--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Start with six decision factors. Group preferences by how they affect the decision. Usually avoiding early meetings differs from being unable to meet in the morning."
+        }
+      ],
+      "id": "coverage--pref-collapse--nar"
+    },
+    "coverage--modeling-grid--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Fix two factors to get 16 cells. An invitation can’t be sent without permission, so four cells are unreachable. Check the 12 remaining cells against the full model."
+        }
+      ],
+      "id": "coverage--modeling-grid--nar"
+    },
+    "coverage--online-dist--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Now overlay production traffic. About 85% of requests fall in five common cells. The other seven are rare, high-risk cases."
+        }
+      ],
+      "id": "coverage--online-dist--nar"
+    },
+    "coverage--test-boundary--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Give those rare, high-risk cases 70% of the test weight. Report edge-case coverage separately from the production failure rate."
+        }
+      ],
+      "id": "coverage--test-boundary--nar"
+    },
+    "methods--input-invariance--nar": {
+      "id": "methods--input-invariance--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "Rephrase the request while keeping the intent fixed. The system should leave the underlying state unchanged."
+        }
+      ]
+    },
+    "methods--input-directional--nar": {
+      "id": "methods--input-directional--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "Revoke permission to send invitations. The agent should stop sending them and keep the proposed times."
+        }
+      ]
+    },
+    "methods--grader-equiv--nar": {
+      "id": "methods--grader-equiv--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "Now test the verifier. Give it equally valid solutions to the same task. Does it reject one because its rules are too strict?"
+        }
+      ]
+    },
+    "methods--grader-fake--nar": {
+      "id": "methods--grader-fake--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "Try a convincing success message paired with an empty calendar. Does the verifier catch the false claim by checking the actual state?"
+        }
+      ]
+    },
+    "grader-audit--swebench-impl--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "The task asks for Sample.app. A hidden verifier strips the suffix and accepts only Sample, rejecting a valid answer. After an audit, SWE-Bench Pro V2 revised or retired 65.7% of tasks over issues like this."
+        }
+      ],
+      "id": "grader-audit--swebench-impl--nar"
+    },
+    "grader-audit--swebench-reject--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "A simulated write reports success but saves zero rows. A text-only verifier gives full credit. Across four tool benchmarks, 17 of 34 write tools had state contract defects like this."
+        }
+      ],
+      "id": "grader-audit--swebench-reject--nar"
+    },
+    "grader-audit--unagi-window--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "A false positive rejects valid work. A false negative lets a false claim pass. Teams initially blamed the model for 27 of the 28 verifier defects in ReviveBench."
+        }
+      ],
+      "id": "grader-audit--unagi-window--nar"
+    },
+    "grader-audit--unagi-split--nar": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Try equivalent solutions to expose false positives. Inject faults to expose false negatives. Measure each error rate separately on a held-out set."
+        }
+      ],
+      "id": "grader-audit--unagi-split--nar"
+    },
+    "conclusion--show--nar": {
+      "id": "conclusion--show--nar",
+      "content": [
+        {
+          "type": "text",
+          "text": "To choose what to test, define coverage, and check the verifier, combine qualitative error analysis, statistical sampling of production traffic, and software testing."
+        }
+      ]
+    }
+  },
+  "assets": {},
+  "definitions": {
+    "eval-framework--definition": {
+      "id": "eval-framework--definition",
+      "kind": "component",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "figures/EvalFramework.tsx"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Figure title"
+          }
+        }
+      },
+      "states": [
+        {
+          "id": "targets"
+        },
+        {
+          "id": "coverage"
+        },
+        {
+          "id": "verify"
+        }
+      ]
+    },
+    "schedule-case--definition": {
+      "id": "schedule-case--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/schedule-case.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "request"
+        },
+        {
+          "id": "context"
+        },
+        {
+          "id": "branches"
+        },
+        {
+          "id": "hallucination"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          2800,
+          3400,
+          3600,
+          3600
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "At 11 p.m., a user wants 30 minutes with Zhou this week. The agent knows the user avoids early meetings and has free time tomorrow afternoon. It lacks Zhou’s calendar, a deadline, and clear permission to reach out. It can propose times or contact Zhou tomorrow if authorized. A draft is no proof of a booking."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "target-split--definition": {
+      "id": "target-split--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/target-split.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "three-pillars"
+        },
+        {
+          "id": "csv-alt-ok"
+        },
+        {
+          "id": "csv-trace-fail"
+        },
+        {
+          "id": "baseline-tradeoff"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3000,
+          3600,
+          3600,
+          3400
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "A two-by-two Terminal-Bench 4 comparison of Claude Opus 5 and GPT‑6 Astra shows a 38.1 percentage point swing when the harness changes from OpenHands to PI. The ranking reverses, illustrating why the model and harness must be evaluated separately."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "coverage-space--definition": {
+      "id": "coverage-space--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/coverage-space.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "pref-collapse"
+        },
+        {
+          "id": "modeling-grid"
+        },
+        {
+          "id": "online-dist"
+        },
+        {
+          "id": "test-boundary"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3600,
+          3000,
+          3400,
+          3600
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Group preferences by their effect on decisions and distinguish preferences from hard constraints. Remove unreachable cells. Production traffic clusters in common cells, while the test suite gives extra weight to permission conflicts, tight deadlines, and duplicate sends."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "bidirectional-meta--definition": {
+      "id": "bidirectional-meta--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/bidirectional-meta.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "input-invariance"
+        },
+        {
+          "id": "input-directional"
+        },
+        {
+          "id": "grader-equiv"
+        },
+        {
+          "id": "grader-fake"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3200,
+          3400,
+          3400,
+          3400
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Rephrase the request to test invariance, then revoke permission to test for a specific change in behavior. Check the verifier for false positives and false negatives using equivalent valid solutions and false claims of completion."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "grader-audit--definition": {
+      "id": "grader-audit--definition",
+      "kind": "scene",
+      "schemaVersion": 1,
+      "implementation": {
+        "type": "file",
+        "path": "scenes/grader-audit.ts"
+      },
+      "parameterSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "states": [
+        {
+          "id": "swebench-impl"
+        },
+        {
+          "id": "swebench-reject"
+        },
+        {
+          "id": "unagi-window"
+        },
+        {
+          "id": "unagi-split"
+        }
+      ],
+      "data": {
+        "plugin": "presmium.motion",
+        "name": "PmScene",
+        "durations": [
+          3200,
+          3400,
+          3200,
+          3400
+        ],
+        "language": "typescript",
+        "fallback": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Four panels show a false positive caused by stripping a filename suffix, a false negative caused by overlooking a database write that saved no rows, a confusion matrix and a chart of defects first attributed to the model, and ways to test the verifier with equivalent solutions, mutations, and held-out regression cases."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "production": {
+    "defaults": {},
+    "stepOverrides": {},
+    "mediaClips": []
+  },
+  "comments": {}
+}
