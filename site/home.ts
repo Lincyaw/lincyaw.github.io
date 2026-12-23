@@ -8,6 +8,8 @@ import avatar from './assets/avatar.jpg'
 import aiddPhoto from './assets/aidd-2026.png'
 import { ABOUT, DIRECTIONS, NEWS, PAPERS, PROJECTS, THREADS } from './profile.ts'
 import type { Direction, Paper, Thread } from './profile.ts'
+import { paperSketch } from './paper-sketches.ts'
+import { projectDiagram } from './project-diagrams.ts'
 
 // What Presmium gives the page: the site's documents, each with its pages and its presentation.
 const data = document.getElementById('presmium-site-data')?.textContent
@@ -99,7 +101,7 @@ function papers(): string {
     const first = order.findIndex(paper => paper.at >= year)
     return { year, left: ((slot(first - 1) + slot(first)) / 2).toFixed(2) }
   })
-  const hovered = PAPERS.find(paper => paper.id === state.hover) ?? PAPERS[0]!
+  const hovered = shown.find(paper => paper.id === state.hover) ?? shown[0] ?? PAPERS[0]!
   const map = `<div class="px-map" role="group" aria-label="Papers by thread and year">
     <div class="px-map__scroll"><div class="px-map__plot" style="--lanes: ${lanes.length}">
       ${lanes.map(lane => `<div class="px-map__lane" data-thread="${lane}"><span class="px-map__label">${esc(THREADS[lane].label)}</span><span class="px-map__track">
@@ -107,12 +109,16 @@ function papers(): string {
       </span></div>`).join('')}
       <div class="px-map__years"><span class="px-map__label"></span><span class="px-map__track">${years.map(({ year, left }) => `<span class="px-map__year" style="left: ${left}%">${year}</span>`).join('')}</span></div>
     </div></div>
-    <p class="px-map__readout" aria-live="polite">${readout(hovered)}</p>
+    <div class="px-map__readout" aria-live="polite">${readout(hovered)}</div>
   </div>`
   const list = `<ol class="px-list">${shown.map(paper => `<li>
-    ${tag(paper)}
-    <div><button type="button" class="px-list__title" data-open="${paper.id}">${esc(paper.title)}</button><p>${authorLine(paper)}</p></div>
-    <button type="button" class="px-button px-button--dark" data-open="${paper.id}">${PLAY}1:00</button>
+    <div class="px-list__body">
+      ${tag(paper)}
+      <button type="button" class="px-list__title" data-open="${paper.id}">${esc(paper.title)}</button>
+      <p>${authorLine(paper)}</p>
+    </div>
+    <div role="img" aria-label="${esc(paper.claim)}">${paperSketch(paper.id)}</div>
+    <button type="button" class="px-button px-button--dark" data-open="${paper.id}" aria-label="Watch ${esc(paper.short)}">${PLAY}1:00</button>
   </li>`).join('')}</ol>`
   const view = state.view ?? (PHONE.matches ? 'list' : 'map')
   return `<section class="px-section" id="papers" aria-labelledby="papers-title">
@@ -127,7 +133,9 @@ function papers(): string {
 // The first and last papers sit this far (percent of the track) from its ends, so their labels stay inside the map.
 const MAP_INSET = 3
 
-const readout = (paper: Paper) => `${tag(paper)}<strong>${esc(paper.short)}</strong><span>${esc(paper.claim)}</span>`
+const readout = (paper: Paper) => `
+  <div>${tag(paper)} <strong>${esc(paper.short)}</strong><p>${esc(paper.claim)}</p></div>
+  ${paperSketch(paper.id)}`
 
 const authorLine = (paper: Paper) => esc(paper.authors).replace(ME, match => `<strong>${match}</strong>`)
 
@@ -146,7 +154,13 @@ function talks(): string {
 function projects(): string {
   return `<section class="px-section" id="projects" aria-labelledby="projects-title">
     <div class="px-section__head"><h2 id="projects-title">Projects</h2></div>
-    <ul class="px-projects">${PROJECTS.map(project => `<li><a class="px-project" href="https://github.com/Lincyaw/${project.name}"><span class="px-project__name">${esc(project.name)}<span class="px-project__lang">${esc(project.lang)}</span></span><span class="px-project__does">${esc(project.does)}</span><span class="px-project__why">${esc(project.why)}</span></a></li>`).join('')}</ul>
+    <ul class="px-projects">${PROJECTS.map(project => `<li>
+      <a class="px-project" href="https://github.com/Lincyaw/${project.name}">
+        <span class="px-project__name">${esc(project.name)}<span aria-hidden="true">↗</span></span>
+        ${projectDiagram(project.name)}
+        <span class="px-project__does">${esc(project.does)}</span>
+      </a>
+    </li>`).join('')}</ul>
   </section>`
 }
 
@@ -246,7 +260,7 @@ app.addEventListener('click', (event) => {
 function hover(event: Event): void {
   const node = (event.target as HTMLElement).closest<HTMLElement>('[data-hover]')
   const paper = PAPERS.find(each => each.id === node?.dataset.hover)
-  if (!node || !paper || paper.id === state.hover) return
+  if (!node || !paper || node.hasAttribute('data-active')) return
   state.hover = paper.id
   for (const each of app.querySelectorAll<HTMLElement>('.px-map__node[data-active]')) delete each.dataset.active
   node.dataset.active = ''

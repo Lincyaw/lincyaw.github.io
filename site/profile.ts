@@ -183,33 +183,26 @@ export const ABOUT: { label: string, summary: string, items: [string, string][] 
   ] },
 ]
 
-export interface Project { name: string, lang: string, does: string, why: string }
-
 /** Open-source tools I built for my own research and daily work. */
-export const PROJECTS: Project[] = [
+export const PROJECTS = [
   {
-    name: 'agent-env', lang: 'Go',
-    does: 'Kubernetes sandboxes for agentic RL, with warm pools, sidecar execution and a Python SDK.',
-    why: 'Agent training waits on environments more than on models; a pool of ready sandboxes keeps rollouts cheap.',
+    name: 'agent-env',
+    does: 'Keeps Kubernetes sandboxes ready for agent training.',
   },
   {
-    name: 'agentmesh', lang: 'Rust',
-    does: 'Connects Claude Code and Codex sessions across machines with iroh and MCP: one invite, then direct messages and broadcasts.',
-    why: 'My agents run on several servers at once; they should talk to each other, not only to me.',
+    name: 'agentmesh',
+    does: 'Lets Claude Code and Codex exchange messages across machines.',
   },
   {
-    name: 'ig', lang: 'Rust',
-    does: 'Peer-to-peer port forwarding over iroh: reach a machine\'s internal network with no open port or public IP.',
-    why: 'Lab machines sit behind NAT; both sides dial out, so nothing needs to be exposed.',
+    name: 'ig',
+    does: 'Forwards ports between peers without a public IP.',
   },
   {
-    name: 'presmium', lang: 'TypeScript',
-    does: 'One lecture document becomes a website, slides, a notebook and a narrated video. This site is built with it.',
-    why: 'A paper should take a minute to grasp and an hour to check; one source keeps every form in sync.',
+    name: 'presmium',
+    does: 'Turns one document into a website, slides, a notebook and a video.',
   },
   {
-    name: 'logwatch', lang: 'Go',
-    does: 'A single-binary log monitor: tail, multi-line merge, Drain templates, sliding-window alerts and webhooks.',
-    why: 'Template mining turns noisy logs into countable events without running a log platform.',
+    name: 'logwatch',
+    does: 'Groups recurring log messages and alerts on spikes.',
   },
-]
+] as const
