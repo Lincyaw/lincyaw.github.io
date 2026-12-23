@@ -6,7 +6,7 @@ film, scored with music, that the home page plays.
 
 | Path | What it holds |
 |---|---|
-| `site/` | The home page: `home.html`, `home.ts`, `style.css`, and `profile.ts` with the papers, news and CV entries |
+| `site/` | The home page: `home.html`, `home.ts`, `style.css`, and `profile.ts` with the papers, projects, news and CV entries |
 | `public/site/` | Navigation, appearance and typography shared by the home page and blog |
 | `blog/` | [Blog notes](public/blog/README.md) written in MDX or Presmium, including Presmium figures embedded in MDX |
 | `public/blog/` | Blog styles, scripts, interactive figures and generated MDX pages |
@@ -23,6 +23,10 @@ pnpm build     # the static site in dist/web/
 ```
 
 Pushing to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
+
+Homepage illustrations are inline SVG. A paper's `id` in `site/profile.ts` selects its blue-ink drawing in
+`site/paper-sketches.ts` for both the map and list. A project's `name` selects its diagram in
+`site/project-diagrams.ts`; keep `does` to one sentence that explains the tool without the picture.
 
 The blog at `/blogs.html` lists both formats. Each `blog/<slug>/` holds either `index.pmd` or the pair
 `index.en.mdx` and `index.zh.mdx`. Presmium serves and builds PMD pages alongside the papers. `site/blog.mjs`
